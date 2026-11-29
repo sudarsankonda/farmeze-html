@@ -5,7 +5,6 @@ import {
   CircleHelp,
   MessageSquareText,
   Send,
-  Smartphone,
 } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import type { LinksFunction, MetaFunction } from "react-router";
@@ -50,26 +49,20 @@ const contactChannels = [
   {
     title: "General enquiries",
     description:
-      "Questions about FarmEZE and the platform.",
+      "For questions about FarmEZE, feedback, suggestions or technical support.",
     icon: CircleHelp,
   },
   {
     title: "Business enquiries",
     description:
-      "Conversations about agricultural businesses and collaboration.",
+      "For agricultural business, partnership and collaboration enquiries.",
     icon: BriefcaseBusiness,
   },
   {
-    title: "Feedback and suggestions",
+    title: "Privacy and account requests",
     description:
-      "Ideas that could help make FarmEZE more useful.",
+      "For privacy questions or account-related requests, including account deletion requests.",
     icon: MessageSquareText,
-  },
-  {
-    title: "Technical support",
-    description:
-      "Help with a technical question about FarmEZE.",
-    icon: Smartphone,
   },
 ] as const;
 
@@ -186,7 +179,7 @@ export default function Contact() {
         <Container className="contact-content__grid">
           <div className="contact-channels">
             <SectionHeading
-              description="Choose the kind of enquiry that best fits your message."
+              description="Email us directly for general or business enquiries, privacy questions, and account-related requests."
               eyebrow="How can we help?"
               title="Get in Touch"
             />
@@ -198,9 +191,9 @@ export default function Contact() {
                   </span>
                   <h3>{title}</h3>
                   <p>{channelDescription}</p>
-                  <span className="contact-channel__placeholder">
-                    Contact details to be configured
-                  </span>
+                  <a href="mailto:admin.farmeze@gmail.com">
+                    admin.farmeze@gmail.com
+                  </a>
                 </article>
               ))}
             </div>
@@ -219,7 +212,12 @@ export default function Contact() {
 
             <p className="contact-form__notice">
               This contact form is not connected to a submission service yet.
-              Messages entered here will not be sent or stored.
+              Messages entered here will not be sent or stored. To contact us,
+              email{" "}
+              <a href="mailto:admin.farmeze@gmail.com">
+                admin.farmeze@gmail.com
+              </a>
+              .
             </p>
 
             <form

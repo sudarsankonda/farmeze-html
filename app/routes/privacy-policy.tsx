@@ -52,8 +52,8 @@ export default function PrivacyPolicy() {
 
           <p>
             <strong>Operator:</strong> [LEGAL OPERATOR / ENTITY NAME TO BE
-            CONFIRMED]. No registered address or privacy contact has been
-            verified for this draft.
+            CONFIRMED]. No registered address has been supplied for this
+            draft.
           </p>
           <p>
             This policy concerns{" "}
@@ -231,22 +231,27 @@ export default function PrivacyPolicy() {
             </p>
             <p>
               No self-service account deletion feature or account-deletion API
-              was identified in the reviewed app and backend. A verified
-              contact route and process for access, correction, deletion,
-              objection or other applicable requests have not been provided.
-              Do not rely on this draft as confirmation that a particular
-              request can currently be completed.
+              was identified in the reviewed app and backend. You may email an
+              account deletion request to the address in the contact section
+              below. The operator must confirm how requests are verified and
+              handled, what data can be deleted or must be retained, and
+              whether a particular request can be completed. No response or
+              deletion timeline is promised.
             </p>
           </section>
 
           <section aria-labelledby="privacy-contact">
             <h2 id="privacy-contact">9. Privacy enquiries</h2>
             <p>
-              Privacy contact: [PRIVACY CONTACT EMAIL TO BE PROVIDED]. The
-              website&apos;s <Link to="/contact/">contact form</Link> does not
-              currently send messages, so it is not an active privacy-request
-              channel. Add and test a monitored contact method before
-              publication.
+              For privacy-related enquiries and account-related requests,
+              including account deletion requests, email{" "}
+              <a href="mailto:admin.farmeze@gmail.com">
+                admin.farmeze@gmail.com
+              </a>
+              . The website&apos;s{" "}
+              <Link to="/contact/">contact form</Link> does not send messages.
+              Inbox monitoring, identity verification and request-handling
+              procedures still need confirmation.
             </p>
           </section>
 
@@ -262,10 +267,10 @@ export default function PrivacyPolicy() {
           <aside aria-label="Items requiring legal review" className="legal-review-note">
             <h2>Items to resolve before publication</h2>
             <ul>
-              <li>Identify the legal operator and provide a working privacy contact.</li>
+              <li>Identify the legal operator and confirm who monitors and handles privacy requests at the published email address.</li>
               <li>Confirm hosting logs, cookies, analytics and diagnostic collection.</li>
               <li>Verify provider roles, terms, locations and any other data sharing.</li>
-              <li>Set retention, account-deletion and privacy-request procedures.</li>
+              <li>Set retention, account-deletion, identity-verification and privacy-request procedures.</li>
               <li>Have counsel review this policy for the actual operating jurisdictions.</li>
             </ul>
           </aside>

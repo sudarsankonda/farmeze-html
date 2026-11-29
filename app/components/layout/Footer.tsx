@@ -22,6 +22,12 @@ export function Footer() {
               Practical digital tools for a more connected agricultural
               community.
             </p>
+            <a
+              className="site-footer__email"
+              href="mailto:admin.farmeze@gmail.com"
+            >
+              admin.farmeze@gmail.com
+            </a>
           </div>
 
           <nav aria-label="Footer navigation" className="site-footer__links">

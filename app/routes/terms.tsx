@@ -53,7 +53,7 @@ export default function Terms() {
           <p>
             <strong>Service operator:</strong> [LEGAL OPERATOR / ENTITY NAME TO
             BE CONFIRMED]. No registered address, legal jurisdiction or
-            official legal contact has been supplied for this draft.
+            formal notice procedure has been supplied for this draft.
           </p>
 
           <section aria-labelledby="terms-introduction">
@@ -275,18 +275,23 @@ export default function Terms() {
           <section aria-labelledby="terms-contact">
             <h2 id="terms-contact">16. Contact information</h2>
             <p>
-              Legal operator: [LEGAL OPERATOR / ENTITY NAME TO BE CONFIRMED].
-              Legal contact: [WORKING CONTACT EMAIL AND POSTAL ADDRESS TO BE
-              PROVIDED]. The website&apos;s{" "}
-              <Link to="/contact/">contact form</Link> does not currently send
-              messages and is not an active notice channel.
+              The legal operator remains to be confirmed. For general or
+              business enquiries and legal questions, email{" "}
+              <a href="mailto:admin.farmeze@gmail.com">
+                admin.farmeze@gmail.com
+              </a>
+              . The website&apos;s{" "}
+              <Link to="/contact/">contact form</Link> does not send messages.
+              Whether this email is a valid address for formal legal notices
+              or service, and any required postal address or jurisdiction,
+              remain to be confirmed.
             </p>
           </section>
 
           <aside aria-label="Items requiring legal review" className="legal-review-note">
             <h2>Items to resolve before publication</h2>
             <ul>
-              <li>Confirm legal operator, contact details, eligible users and acceptance method.</li>
+              <li>Confirm legal operator, registered address, formal notice process, applicable jurisdiction, eligible users and acceptance method.</li>
               <li>Review marketplace role, user-content rights, moderation and dispute handling.</li>
               <li>Approve enforceable disclaimers, liability terms, notices and effective-date rules.</li>
               <li>Confirm third-party service obligations and any terms governing payments or transactions.</li>
