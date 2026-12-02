@@ -4,7 +4,7 @@ const apiOrigin = "https://api.farmeze.test";
 const browserOrigin = "http://127.0.0.1:5173";
 const corsHeaders = {
   "access-control-allow-origin": browserOrigin,
-  "access-control-allow-methods": "GET, POST, OPTIONS",
+  "access-control-allow-methods": "GET, POST, PUT, OPTIONS",
   "access-control-allow-headers": "*",
   "access-control-expose-headers": "Retry-After",
 };
@@ -19,6 +19,7 @@ interface MockState {
   otpPhoneNumber?: string;
   verifyRequests: number;
   profileRequests: number;
+  myListingRequests: number;
   firebaseSignInRequests: number;
   tokenRefreshRequests: number;
 }
@@ -57,6 +58,7 @@ async function installMocks(page: Page, options: MockOptions = {}) {
   const state: MockState = {
     verifyRequests: 0,
     profileRequests: 0,
+    myListingRequests: 0,
     firebaseSignInRequests: 0,
     tokenRefreshRequests: 0,
   };
@@ -127,6 +129,26 @@ async function installMocks(page: Page, options: MockOptions = {}) {
           }),
         });
       }
+    } else if (
+      url.pathname.endsWith("/api/v1/listings/my") ||
+      url.pathname.endsWith("/api/v1/listings")
+    ) {
+      if (url.pathname.endsWith("/api/v1/listings/my")) {
+        state.myListingRequests += 1;
+      }
+      await route.fulfill({
+        status: 200,
+        headers: { ...corsHeaders, "content-type": "application/json" },
+        body: envelope({
+          content: [],
+          number: Number(url.searchParams.get("page") ?? "0"),
+          totalPages: 0,
+          last: true,
+          first: true,
+          totalElements: 0,
+          empty: true,
+        }),
+      });
     } else {
       await route.fulfill({ status: 404, headers: corsHeaders });
     }
@@ -235,7 +257,35 @@ test("successful login redirects to the account route", async ({ page }) => {
 
   await expect(page).toHaveURL(/\/account\/?$/);
   await expect(page.getByRole("heading", { name: "Test Farmer" })).toBeVisible();
+  await expect(page.getByText("You haven’t created any listings yet.")).toBeVisible();
+  expect(mocks.myListingRequests).toBeGreaterThan(0);
   expect(mocks.firebaseSignInRequests).toBe(1);
+});
+
+test("successful ADMIN login opens the customer dashboard without an admin redirect", async ({ page }) => {
+  const mocks = await installMocks(page, { role: "ADMIN" });
+  await page.goto("/login/");
+  await sendOtp(page);
+  await verifyOtp(page);
+
+  await expect(page).toHaveURL(/\/account\/?$/);
+  await expect(page.getByRole("heading", { name: "Test Farmer" })).toBeVisible();
+  await expect(page.getByRole("navigation", { name: "Main navigation" }).getByRole("link", { name: "Administration" })).toHaveCount(0);
+  expect(mocks.myListingRequests).toBeGreaterThan(0);
+});
+
+test("authenticated dashboard navigation is available on small screens", async ({ page }) => {
+  await installMocks(page);
+  await page.goto("/login/");
+  await sendOtp(page);
+  await verifyOtp(page);
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(page.getByRole("heading", { name: "Test Farmer" })).toBeVisible();
+  await page.getByRole("button", { name: "Open navigation menu" }).click();
+  await expect(page.getByRole("navigation", { name: "Main navigation" }).getByRole("link", { name: "My Listings" })).toBeVisible();
+  await expect(page.getByRole("navigation", { name: "Main navigation" }).getByRole("link", { name: "Marketplace" })).toBeVisible();
+  await expect(page.getByRole("navigation", { name: "Main navigation" }).getByRole("link", { name: "Account" })).toBeVisible();
 });
 
 test("browser refresh restores the authenticated Firebase session", async ({ page }) => {

@@ -1,5 +1,16 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { ApiError, getUserProfile, requestOtp, verifyOtp } from "./api";
+import {
+  ApiError,
+  deleteListingImage,
+  getListingImages,
+  getMyListings,
+  getListingImageUrl,
+  getUserProfile,
+  requestOtp,
+  uploadListingImage,
+  updateUserProfile,
+  verifyOtp,
+} from "./api";
 import type { FirebaseAuthUser } from "./types";
 
 const authMock = vi.hoisted(() => ({
@@ -156,6 +167,86 @@ describe("auth API client", () => {
     expect(vi.mocked(fetch)).toHaveBeenCalledTimes(1);
   });
 
+  it("uses the current-user listings and profile-update contracts", async () => {
+    const user = createUser();
+    const page = {
+      content: [],
+      number: 0,
+      totalPages: 0,
+      last: true,
+      totalElements: 0,
+      empty: true,
+    };
+    vi.mocked(fetch)
+      .mockResolvedValueOnce(successResponse(page))
+      .mockResolvedValueOnce(successResponse({ id: "user-1" }));
+
+    await expect(getMyListings(user, 2, 20)).resolves.toEqual(page);
+    await updateUserProfile(user, {
+      fullName: "A Farmer",
+      businessName: null,
+      village: null,
+      mandal: null,
+      district: null,
+      state: null,
+      pincode: null,
+      profileImageUrl: null,
+      sharePhoneNumberOnListings: false,
+    });
+
+    const [listingsCall, profileCall] = vi.mocked(fetch).mock.calls;
+    expect(listingsCall[0]).toBe(
+      "https://api.example.test/api/v1/listings/my?page=2&size=20&sort=createdAt%2Cdesc",
+    );
+    expect(new Headers(listingsCall[1]?.headers).get("Authorization")).toBe(
+      "Bearer id-token",
+    );
+    expect(profileCall[0]).toBe("https://api.example.test/api/v1/users/me");
+    expect(profileCall[1]?.method).toBe("PUT");
+    expect(JSON.parse(String(profileCall[1]?.body))).toMatchObject({
+      fullName: "A Farmer",
+      sharePhoneNumberOnListings: false,
+    });
+  });
+
+  it("uses the listing image list, multipart upload, and owner delete contracts", async () => {
+    const user = createUser();
+    const image = new File(["image bytes"], "rice.jpg", { type: "image/jpeg" });
+    const imageResponse = {
+      imageId: "image-1",
+      listingId: "listing-1",
+      displayOrder: 0,
+      contentType: "image/jpeg",
+      fileSize: image.size,
+      createdAt: "2026-12-01T10:00:00Z",
+      imageUrl: "/api/v1/listings/listing-1/images/image-1",
+    };
+    vi.mocked(fetch)
+      .mockResolvedValueOnce(successResponse([imageResponse]))
+      .mockResolvedValueOnce(successResponse(imageResponse))
+      .mockResolvedValueOnce(successResponse(null));
+
+    await expect(getListingImages("listing-1")).resolves.toEqual([imageResponse]);
+    await expect(uploadListingImage(user, "listing-1", image)).resolves.toEqual(imageResponse);
+    await expect(deleteListingImage(user, "listing-1", "image-1")).resolves.toBeNull();
+
+    const [listCall, uploadCall, deleteCall] = vi.mocked(fetch).mock.calls;
+    expect(listCall[0]).toBe("https://api.example.test/api/v1/listings/listing-1/images");
+    expect(uploadCall[0]).toBe("https://api.example.test/api/v1/listings/listing-1/images");
+    expect(uploadCall[1]?.method).toBe("POST");
+    expect(new Headers(uploadCall[1]?.headers).get("Authorization")).toBe("Bearer id-token");
+    expect(new Headers(uploadCall[1]?.headers).has("Content-Type")).toBe(false);
+    expect((uploadCall[1]?.body as FormData).get("image")).toBe(image);
+    expect(deleteCall[0]).toBe(
+      "https://api.example.test/api/v1/listings/listing-1/images/image-1",
+    );
+    expect(deleteCall[1]?.method).toBe("DELETE");
+    expect(new Headers(deleteCall[1]?.headers).get("Authorization")).toBe("Bearer id-token");
+    expect(getListingImageUrl(imageResponse.imageUrl)).toBe(
+      "https://api.example.test/api/v1/listings/listing-1/images/image-1",
+    );
+  });
+
   it("clears the Firebase session after the single refreshed-token retry also returns 401", async () => {
     const user = createUser();
     vi.mocked(fetch)
@@ -164,6 +255,29 @@ describe("auth API client", () => {
 
     await expect(getUserProfile(user)).rejects.toBeInstanceOf(ApiError);
     expect(vi.mocked(fetch)).toHaveBeenCalledTimes(2);
+    expect(authMock.signOut).toHaveBeenCalledTimes(1);
+  });
+
+  it("clears the Firebase session on a mutation 401 without retrying it", async () => {
+    const user = createUser();
+    authMock.signOut.mockClear();
+    vi.mocked(fetch).mockResolvedValueOnce(new Response(null, { status: 401 }));
+
+    await expect(
+      updateUserProfile(user, {
+        fullName: null,
+        businessName: null,
+        village: null,
+        mandal: null,
+        district: null,
+        state: null,
+        pincode: null,
+        profileImageUrl: null,
+        sharePhoneNumberOnListings: false,
+      }),
+    ).rejects.toMatchObject({ status: 401 });
+    expect(vi.mocked(fetch)).toHaveBeenCalledTimes(1);
+    expect(user.getIdToken).toHaveBeenCalledTimes(1);
     expect(authMock.signOut).toHaveBeenCalledTimes(1);
   });
 });

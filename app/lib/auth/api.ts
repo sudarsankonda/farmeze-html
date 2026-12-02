@@ -11,11 +11,113 @@ import {
 
 interface ApiRequestOptions {
   body?: unknown;
+  allowNullData?: boolean;
   firebaseUser?: FirebaseAuthUser;
-  method?: "GET" | "POST";
+  method?: "GET" | "POST" | "PUT" | "DELETE";
 }
 
 const profileRequests = new Map<string, Promise<UserProfile>>();
+
+export interface Listing {
+  id: string;
+  farmerId: string | null;
+  listingType: "SELL" | "BUY";
+  cropName: string;
+  variety: string | null;
+  quantity: number;
+  unit: "KG" | "QUINTAL" | "TONNE";
+  expectedPrice: number | null;
+  priceUnit: string | null;
+  harvestDate: string;
+  district: string;
+  description: string | null;
+  status: "ACTIVE" | "SOLD" | "INACTIVE";
+  createdAt: string;
+  updatedAt: string;
+  state: string | null;
+  latitude: number | null;
+  longitude: number | null;
+  distanceKm: number | null;
+}
+
+export interface ListingPage {
+  content: Listing[];
+  number: number;
+  totalPages: number;
+  last: boolean;
+  first?: boolean;
+  totalElements: number;
+  empty: boolean;
+}
+
+export interface ListingDetail {
+  id: string;
+  farmerId: string | null;
+  listingType: "SELL" | "BUY";
+  cropName: string;
+  category: string | null;
+  variety: string | null;
+  quantity: number;
+  unit: Listing["unit"];
+  expectedPrice: number | null;
+  priceUnit: string | null;
+  harvestDate: string;
+  district: string;
+  state: string | null;
+  description: string | null;
+  status: Listing["status"];
+  createdAt: string;
+  updatedAt: string;
+  seller: {
+    sellerId: string;
+    sellerName: string | null;
+    businessName: string | null;
+    profilePhotoUrl: string | null;
+    mobileNumber: string | null;
+    location: string | null;
+  };
+}
+
+export interface ListingImage {
+  imageId: string;
+  listingId: string;
+  displayOrder: number;
+  contentType: string;
+  fileSize: number;
+  createdAt: string;
+  imageUrl: string;
+}
+
+export interface UserProfileUpdate {
+  fullName: string | null;
+  businessName: string | null;
+  village: string | null;
+  mandal: string | null;
+  district: string | null;
+  state: string | null;
+  pincode: string | null;
+  profileImageUrl: string | null;
+  sharePhoneNumberOnListings: boolean;
+}
+
+export interface ProduceListingCreate {
+  listingType: "SELL" | "BUY";
+  cropName: string;
+  variety: string | null;
+  quantity: number;
+  unit: Listing["unit"];
+  expectedPrice: number | null;
+  priceUnit: string | null;
+  harvestDate: string;
+  district: string;
+  description: string | null;
+  category: string | null;
+  state: string | null;
+  latitude: number | null;
+  longitude: number | null;
+}
+
+export type ProduceListingUpdate = Omit<ProduceListingCreate, "listingType">;
 
 function apiUrl(path: string) {
   const baseUrl = import.meta.env.VITE_API_BASE_URL?.trim();
@@ -52,7 +154,16 @@ async function apiRequest<T>(
 ): Promise<T> {
   const method = options.method ?? "GET";
   const baseHeaders = new Headers({ Accept: "application/json" });
-  if (options.body !== undefined) {
+  const formBody =
+    typeof FormData !== "undefined" && options.body instanceof FormData
+      ? options.body
+      : null;
+  const isFormData = formBody !== null;
+  const requestBody: BodyInit | undefined =
+    options.body === undefined
+      ? undefined
+      : formBody ?? JSON.stringify(options.body);
+  if (options.body !== undefined && !isFormData) {
     baseHeaders.set("Content-Type", "application/json");
   }
 
@@ -74,7 +185,7 @@ async function apiRequest<T>(
     return fetch(apiUrl(path), {
       method,
       headers,
-      body: options.body === undefined ? undefined : JSON.stringify(options.body),
+      body: requestBody,
       credentials: "omit",
     });
   };
@@ -103,6 +214,8 @@ async function apiRequest<T>(
     if (response.status === 401) {
       await clearFailedSession(options.firebaseUser);
     }
+  } else if (response.status === 401 && options.firebaseUser) {
+    await clearFailedSession(options.firebaseUser);
   }
 
   if (!response.ok) {
@@ -121,7 +234,11 @@ async function apiRequest<T>(
   } catch {
     throw new ApiError(response.status, "invalid-response");
   }
-  if (!envelope.success || envelope.data === undefined || envelope.data === null) {
+  if (
+    !envelope.success ||
+    envelope.data === undefined ||
+    (envelope.data === null && !options.allowNullData)
+  ) {
     throw new ApiError(response.status, "invalid-response");
   }
   return envelope.data;
@@ -156,6 +273,122 @@ export function getUserProfile(
   });
   profileRequests.set(firebaseUser.uid, request);
   return request;
+}
+
+export function updateUserProfile(
+  firebaseUser: FirebaseAuthUser,
+  profile: UserProfileUpdate,
+): Promise<UserProfile> {
+  return apiRequest<UserProfile>("/api/v1/users/me", {
+    firebaseUser,
+    method: "PUT",
+    body: profile,
+  });
+}
+
+export function getMyListings(
+  firebaseUser: FirebaseAuthUser,
+  page = 0,
+  size = 20,
+): Promise<ListingPage> {
+  const query = new URLSearchParams({
+    page: String(page),
+    size: String(size),
+    sort: "createdAt,desc",
+  });
+  return apiRequest<ListingPage>(`/api/v1/listings/my?${query}`, {
+    firebaseUser,
+  });
+}
+
+export function getMarketplaceListings(
+  page = 0,
+  size = 12,
+): Promise<ListingPage> {
+  const query = new URLSearchParams({
+    page: String(page),
+    size: String(size),
+    sortBy: "createdAt",
+    sortDirection: "DESC",
+  });
+  return apiRequest<ListingPage>(`/api/v1/listings?${query}`);
+}
+
+export function getListingDetail(id: string): Promise<ListingDetail> {
+  return apiRequest<ListingDetail>(
+    `/api/v1/listings/${encodeURIComponent(id)}`,
+  );
+}
+
+export function getListingImages(id: string): Promise<ListingImage[]> {
+  return apiRequest<ListingImage[]>(
+    `/api/v1/listings/${encodeURIComponent(id)}/images`,
+  );
+}
+
+export function getListingImageUrl(imageUrl: string): string {
+  if (/^https?:\/\//i.test(imageUrl)) {
+    return imageUrl;
+  }
+  return apiUrl(imageUrl);
+}
+
+export function uploadListingImage(
+  firebaseUser: FirebaseAuthUser,
+  listingId: string,
+  image: File,
+): Promise<ListingImage> {
+  const body = new FormData();
+  body.append("image", image);
+  return apiRequest<ListingImage>(
+    `/api/v1/listings/${encodeURIComponent(listingId)}/images`,
+    {
+      firebaseUser,
+      method: "POST",
+      body,
+    },
+  );
+}
+
+export function deleteListingImage(
+  firebaseUser: FirebaseAuthUser,
+  listingId: string,
+  imageId: string,
+): Promise<null> {
+  return apiRequest<null>(
+    `/api/v1/listings/${encodeURIComponent(listingId)}/images/${encodeURIComponent(imageId)}`,
+    {
+      firebaseUser,
+      method: "DELETE",
+      allowNullData: true,
+    },
+  );
+}
+
+export function createProduceListing(
+  firebaseUser: FirebaseAuthUser,
+  listing: ProduceListingCreate,
+): Promise<Listing> {
+  return apiRequest<Listing>("/api/v1/listings", {
+    firebaseUser,
+    method: "POST",
+    body: listing,
+  });
+}
+
+export function updateProduceListing(
+  firebaseUser: FirebaseAuthUser,
+  id: string,
+  listing: ProduceListingUpdate,
+): Promise<Listing> {
+  return apiRequest<Listing>(
+    `/api/v1/listings/${encodeURIComponent(id)}`,
+    {
+      firebaseUser,
+      method: "PUT",
+      body: listing,
+    },
+  );
 }
 
 export function getRetryAfterSeconds(error: unknown): number | undefined {

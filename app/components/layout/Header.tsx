@@ -28,7 +28,7 @@ export function Header() {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
   const { pathname } = useLocation();
-  const { firebaseUser, isAuthenticated, loading, logout, profile } = useAuth();
+  const { firebaseUser, isAuthenticated, loading, logout } = useAuth();
   const [logoutError, setLogoutError] = useState(false);
 
   useEffect(() => {
@@ -111,11 +111,52 @@ export function Header() {
           {!loading && isAuthenticated ? (
             <>
               <Link
+                aria-current={
+                  isNavigationLinkActive(pathname, "/marketplace/", false)
+                    ? "page"
+                    : undefined
+                }
+                className="site-nav__link"
+                onClick={closeMenu}
+                to="/marketplace/"
+              >
+                Marketplace
+              </Link>
+              <Link
+                aria-current={
+                  isNavigationLinkActive(pathname, "/account/listings/", false)
+                    ? "page"
+                    : undefined
+                }
+                className="site-nav__link"
+                onClick={closeMenu}
+                to="/account/listings/"
+              >
+                My Listings
+              </Link>
+              <Link
+                aria-current={
+                  isNavigationLinkActive(pathname, "/account/", true)
+                    ? "page"
+                    : undefined
+                }
                 className="site-nav__link"
                 onClick={closeMenu}
                 to="/account/"
               >
-                {profile?.fullName || "Account"}
+                Dashboard
+              </Link>
+              <Link
+                aria-current={
+                  isNavigationLinkActive(pathname, "/account/profile/", false)
+                    ? "page"
+                    : undefined
+                }
+                className="site-nav__link"
+                onClick={closeMenu}
+                to="/account/profile/"
+              >
+                Account
               </Link>
               <button
                 className="site-nav__link site-nav__logout"
@@ -133,7 +174,7 @@ export function Header() {
             >
               Login
             </Link>
-          ) : !loading ? (
+          ) : !loading && firebaseUser ? (
             <>
               <Link
                 className="site-nav__link"

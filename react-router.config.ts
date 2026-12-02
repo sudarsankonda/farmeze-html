@@ -19,6 +19,10 @@ export default {
     "/terms",
     "/login",
     "/account",
+    "/account/profile",
+    "/account/listings",
+    "/account/listings/new",
+    "/marketplace",
     "/admin",
   ],
 } satisfies Config;

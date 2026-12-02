@@ -16,9 +16,17 @@ interface LoginLocationState {
 }
 
 function safeDestination(value: unknown): string {
-  return typeof value === "string" && value.startsWith("/") && !value.startsWith("//")
-    ? value
-    : "/account/";
+  if (
+    typeof value === "string" &&
+    value.startsWith("/") &&
+    !value.startsWith("//") &&
+    value !== "/admin" &&
+    value !== "/admin/" &&
+    !value.startsWith("/admin/")
+  ) {
+    return value;
+  }
+  return "/account/";
 }
 
 function errorMessage(error: unknown, isExpired: boolean) {

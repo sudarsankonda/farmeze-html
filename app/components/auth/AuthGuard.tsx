@@ -6,7 +6,10 @@ interface AuthGuardProps {
   adminOnly?: boolean;
 }
 
-export function AuthGuard({ children, adminOnly = false }: AuthGuardProps) {
+export function AuthGuard({
+  children,
+  adminOnly = false,
+}: AuthGuardProps) {
   const { authIssue, firebaseUser, loading, profile, refreshProfile } = useAuth();
   const location = useLocation();
 

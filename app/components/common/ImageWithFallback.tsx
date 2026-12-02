@@ -7,14 +7,14 @@ type ImageWithFallbackProps = Omit<
   "alt" | "onError" | "src"
 > & {
   alt: string;
-  src: string;
+  src?: string;
 };
 
 export function ImageWithFallback({
   alt,
   className,
   loading = "lazy",
-  src,
+  src = "",
   ...imageProps
 }: ImageWithFallbackProps) {
   const [failedSource, setFailedSource] = useState<string | null>(null);
@@ -22,7 +22,7 @@ export function ImageWithFallback({
     .filter(Boolean)
     .join(" ");
 
-  if (failedSource === src) {
+  if (!src || failedSource === src) {
     return (
       <div
         aria-hidden={alt ? undefined : true}
