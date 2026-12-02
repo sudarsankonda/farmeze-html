@@ -13,7 +13,7 @@ interface ApiRequestOptions {
   body?: unknown;
   allowNullData?: boolean;
   firebaseUser?: FirebaseAuthUser;
-  method?: "GET" | "POST" | "PUT" | "DELETE";
+  method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
 }
 
 const profileRequests = new Map<string, Promise<UserProfile>>();
@@ -118,6 +118,45 @@ export interface ProduceListingCreate {
 }
 
 export type ProduceListingUpdate = Omit<ProduceListingCreate, "listingType">;
+
+export type ProduceEnquiryStatus =
+  | "PENDING"
+  | "ACCEPTED"
+  | "REJECTED"
+  | "CLOSED";
+
+export interface ProduceEnquiry {
+  id: string;
+  listingId: string;
+  cropName: string;
+  variety: string | null;
+  buyerId: string;
+  buyerDisplayName: string | null;
+  farmerId: string;
+  requestedQuantity: number;
+  unit: Listing["unit"];
+  message: string | null;
+  status: ProduceEnquiryStatus;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ProduceEnquiryPage {
+  content: ProduceEnquiry[];
+  number: number;
+  totalPages: number;
+  totalElements: number;
+  last: boolean;
+  first?: boolean;
+  empty?: boolean;
+}
+
+export interface CreateProduceEnquiry {
+  listingId: string;
+  requestedQuantity: number;
+  unit: Listing["unit"];
+  message: string;
+}
 
 function apiUrl(path: string) {
   const baseUrl = import.meta.env.VITE_API_BASE_URL?.trim();
@@ -387,6 +426,72 @@ export function updateProduceListing(
       firebaseUser,
       method: "PUT",
       body: listing,
+    },
+  );
+}
+
+export function createProduceEnquiry(
+  firebaseUser: FirebaseAuthUser,
+  enquiry: CreateProduceEnquiry,
+): Promise<ProduceEnquiry> {
+  return apiRequest<ProduceEnquiry>("/api/v1/enquiries", {
+    firebaseUser,
+    method: "POST",
+    body: enquiry,
+  });
+}
+
+function enquiryPageUrl(path: "my" | "received", page: number, size: number) {
+  const query = new URLSearchParams({
+    page: String(page),
+    size: String(size),
+    sort: "createdAt,desc",
+  });
+  return `/api/v1/enquiries/${path}?${query}`;
+}
+
+export function getMyEnquiries(
+  firebaseUser: FirebaseAuthUser,
+  page = 0,
+  size = 20,
+): Promise<ProduceEnquiryPage> {
+  return apiRequest<ProduceEnquiryPage>(enquiryPageUrl("my", page, size), {
+    firebaseUser,
+  });
+}
+
+export function getReceivedEnquiries(
+  firebaseUser: FirebaseAuthUser,
+  page = 0,
+  size = 20,
+): Promise<ProduceEnquiryPage> {
+  return apiRequest<ProduceEnquiryPage>(
+    enquiryPageUrl("received", page, size),
+    { firebaseUser },
+  );
+}
+
+export function getProduceEnquiry(
+  firebaseUser: FirebaseAuthUser,
+  id: string,
+): Promise<ProduceEnquiry> {
+  return apiRequest<ProduceEnquiry>(
+    `/api/v1/enquiries/${encodeURIComponent(id)}`,
+    { firebaseUser },
+  );
+}
+
+export function updateProduceEnquiryStatus(
+  firebaseUser: FirebaseAuthUser,
+  id: string,
+  status: ProduceEnquiryStatus,
+): Promise<ProduceEnquiry> {
+  return apiRequest<ProduceEnquiry>(
+    `/api/v1/enquiries/${encodeURIComponent(id)}/status`,
+    {
+      firebaseUser,
+      method: "PATCH",
+      body: { status },
     },
   );
 }

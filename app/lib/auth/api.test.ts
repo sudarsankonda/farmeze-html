@@ -1,7 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   ApiError,
+  createProduceEnquiry,
   deleteListingImage,
+  getMyEnquiries,
+  getProduceEnquiry,
+  getReceivedEnquiries,
   getListingImages,
   getMyListings,
   getListingImageUrl,
@@ -9,6 +13,7 @@ import {
   requestOtp,
   uploadListingImage,
   updateUserProfile,
+  updateProduceEnquiryStatus,
   verifyOtp,
 } from "./api";
 import type { FirebaseAuthUser } from "./types";
@@ -245,6 +250,73 @@ describe("auth API client", () => {
     expect(getListingImageUrl(imageResponse.imageUrl)).toBe(
       "https://api.example.test/api/v1/listings/listing-1/images/image-1",
     );
+  });
+
+  it("uses the authenticated create, paginated list, detail, and status enquiry contracts", async () => {
+    const user = createUser();
+    const enquiry = {
+      id: "enquiry-1",
+      listingId: "listing-1",
+      cropName: "Rice",
+      variety: "Sona Masuri",
+      buyerId: "buyer-1",
+      buyerDisplayName: null,
+      farmerId: "farmer-1",
+      requestedQuantity: 2.5,
+      unit: "QUINTAL",
+      message: "Interested in this crop.",
+      status: "PENDING",
+      createdAt: "2026-12-01T10:00:00Z",
+      updatedAt: "2026-12-01T10:00:00Z",
+    };
+    const page = {
+      content: [enquiry],
+      number: 0,
+      totalPages: 1,
+      totalElements: 1,
+      last: true,
+    };
+    vi.mocked(fetch)
+      .mockResolvedValueOnce(successResponse(enquiry))
+      .mockResolvedValueOnce(successResponse(page))
+      .mockResolvedValueOnce(successResponse(page))
+      .mockResolvedValueOnce(successResponse(enquiry))
+      .mockResolvedValueOnce(successResponse({ ...enquiry, status: "ACCEPTED" }));
+
+    await expect(
+      createProduceEnquiry(user, {
+        listingId: "listing-1",
+        requestedQuantity: 2.5,
+        unit: "QUINTAL",
+        message: "Interested in this crop.",
+      }),
+    ).resolves.toEqual(enquiry);
+    await expect(getMyEnquiries(user, 1, 10)).resolves.toEqual(page);
+    await expect(getReceivedEnquiries(user)).resolves.toEqual(page);
+    await expect(getProduceEnquiry(user, "enquiry-1")).resolves.toEqual(enquiry);
+    await expect(
+      updateProduceEnquiryStatus(user, "enquiry-1", "ACCEPTED"),
+    ).resolves.toMatchObject({ status: "ACCEPTED" });
+
+    const calls = vi.mocked(fetch).mock.calls;
+    expect(calls.map(([url]) => url)).toEqual([
+      "https://api.example.test/api/v1/enquiries",
+      "https://api.example.test/api/v1/enquiries/my?page=1&size=10&sort=createdAt%2Cdesc",
+      "https://api.example.test/api/v1/enquiries/received?page=0&size=20&sort=createdAt%2Cdesc",
+      "https://api.example.test/api/v1/enquiries/enquiry-1",
+      "https://api.example.test/api/v1/enquiries/enquiry-1/status",
+    ]);
+    expect(JSON.parse(String(calls[0][1]?.body))).toEqual({
+      listingId: "listing-1",
+      requestedQuantity: 2.5,
+      unit: "QUINTAL",
+      message: "Interested in this crop.",
+    });
+    expect(calls[4][1]?.method).toBe("PATCH");
+    expect(JSON.parse(String(calls[4][1]?.body))).toEqual({ status: "ACCEPTED" });
+    for (const [, options] of calls) {
+      expect(new Headers(options?.headers).get("Authorization")).toBe("Bearer id-token");
+    }
   });
 
   it("clears the Firebase session after the single refreshed-token retry also returns 401", async () => {

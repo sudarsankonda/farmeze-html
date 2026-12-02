@@ -1,4 +1,4 @@
-import { ArrowRight, BookOpen, CloudSun, Leaf, Plus, ScanSearch, Store, UserRound } from "lucide-react";
+import { ArrowRight, BookOpen, CloudSun, Leaf, MessageCircle, Plus, ScanSearch, Store, UserRound } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router";
 import { AuthGuard } from "../components/auth/AuthGuard";
@@ -110,6 +110,16 @@ function DashboardContent() {
           <Link className="dashboard-shortcut" to="/account/listings/new/">
             <span className="dashboard-shortcut__icon"><Plus aria-hidden="true" /></span>
             <span><strong>Create Listing</strong><small>Share produce with the marketplace</small></span>
+            <ArrowRight aria-hidden="true" className="dashboard-shortcut__arrow" size={18} />
+          </Link>
+          <Link className="dashboard-shortcut" to="/account/enquiries/">
+            <span className="dashboard-shortcut__icon"><MessageCircle aria-hidden="true" /></span>
+            <span><strong>My Enquiries</strong><small>Track enquiries you have sent</small></span>
+            <ArrowRight aria-hidden="true" className="dashboard-shortcut__arrow" size={18} />
+          </Link>
+          <Link className="dashboard-shortcut" to="/account/enquiries/?view=received">
+            <span className="dashboard-shortcut__icon"><MessageCircle aria-hidden="true" /></span>
+            <span><strong>Received Enquiries</strong><small>Review enquiries on your listings</small></span>
             <ArrowRight aria-hidden="true" className="dashboard-shortcut__arrow" size={18} />
           </Link>
           <Link className="dashboard-shortcut" to="/account/profile/">

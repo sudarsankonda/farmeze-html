@@ -27,7 +27,7 @@ function isNavigationLinkActive(pathname: string, to: string, end: boolean) {
 export function Header() {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation();
   const { firebaseUser, isAuthenticated, loading, logout } = useAuth();
   const [logoutError, setLogoutError] = useState(false);
 
@@ -133,6 +133,32 @@ export function Header() {
                 to="/account/listings/"
               >
                 My Listings
+              </Link>
+              <Link
+                aria-current={
+                  isNavigationLinkActive(pathname, "/account/enquiries/", false) &&
+                  new URLSearchParams(search).get("view") !== "received"
+                    ? "page"
+                    : undefined
+                }
+                className="site-nav__link"
+                onClick={closeMenu}
+                to="/account/enquiries/"
+              >
+                My Enquiries
+              </Link>
+              <Link
+                aria-current={
+                  isNavigationLinkActive(pathname, "/account/enquiries/", false) &&
+                  new URLSearchParams(search).get("view") === "received"
+                    ? "page"
+                    : undefined
+                }
+                className="site-nav__link"
+                onClick={closeMenu}
+                to="/account/enquiries/?view=received"
+              >
+                Received Enquiries
               </Link>
               <Link
                 aria-current={

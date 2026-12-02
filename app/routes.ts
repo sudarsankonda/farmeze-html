@@ -12,6 +12,8 @@ export default [
   route("account/profile", "routes/profile.tsx"),
   route("account/listings", "routes/my-listings.tsx"),
   route("account/listings/new", "routes/listing-form.tsx"),
+  route("account/enquiries", "routes/enquiries.tsx"),
+  route("account/enquiries/:id", "routes/enquiry-detail.tsx"),
   route("marketplace", "routes/marketplace.tsx"),
   route("marketplace/:id", "routes/listing-detail.tsx"),
   route("admin", "routes/admin.tsx"),

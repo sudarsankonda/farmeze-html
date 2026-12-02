@@ -6,13 +6,31 @@ import MarketplacePage from "./marketplace";
 import { ApiError, type Listing, type ListingDetail, type ListingImage } from "../lib/auth/api";
 
 const apiMock = vi.hoisted(() => ({
+  createProduceEnquiry: vi.fn(),
   getListingDetail: vi.fn(),
   getListingImages: vi.fn(),
   getMarketplaceListings: vi.fn(),
 }));
 
+const authMock = vi.hoisted(() => ({
+  context: {
+    firebaseUser: null as ({ uid: string; getIdToken(): Promise<string> } | null),
+    profile: null as ({
+      id: string;
+      role: "USER" | "ADMIN";
+      status: "ACTIVE" | "BLOCKED";
+    } | null),
+    isAuthenticated: true,
+  },
+}));
+
+vi.mock("../lib/auth/AuthProvider", () => ({
+  useAuth: () => authMock.context,
+}));
+
 vi.mock("../lib/auth/api", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../lib/auth/api")>()),
+  createProduceEnquiry: apiMock.createProduceEnquiry,
   getListingDetail: apiMock.getListingDetail,
   getListingImages: apiMock.getListingImages,
   getMarketplaceListings: apiMock.getMarketplaceListings,
@@ -89,6 +107,13 @@ beforeEach(() => {
   vi.stubEnv("VITE_API_BASE_URL", "https://api.example.test/");
   apiMock.getListingDetail.mockReset().mockResolvedValue(detail);
   apiMock.getListingImages.mockReset().mockResolvedValue(images);
+  apiMock.createProduceEnquiry.mockReset().mockResolvedValue({ id: "enquiry-1" });
+  authMock.context.firebaseUser = {
+    uid: "buyer-1",
+    getIdToken: vi.fn().mockResolvedValue("id-token"),
+  };
+  authMock.context.profile = { id: "buyer-1", role: "USER", status: "ACTIVE" };
+  authMock.context.isAuthenticated = true;
   apiMock.getMarketplaceListings.mockReset().mockResolvedValue({
     content: [listing],
     number: 0,
@@ -124,9 +149,123 @@ describe("marketplace listing details and images", () => {
     expect(screen.getByText("Test Farmer")).toBeTruthy();
     expect(apiMock.getMarketplaceListings).not.toHaveBeenCalled();
     expect(apiMock.getListingDetail).toHaveBeenCalledWith("listing-1");
+    expect(screen.queryByText("+919999999999")).toBeNull();
 
     fireEvent.click(screen.getByRole("button", { name: "Next image for Rice" }));
     expect(screen.getByRole("img", { name: "Rice, image 2" })).toBeTruthy();
+  });
+
+  it("allows an active USER or ADMIN to submit one enquiry with listing context", async () => {
+    authMock.context.profile = { id: "buyer-1", role: "ADMIN", status: "ACTIVE" };
+    renderMarketplace("/marketplace/listing-1/");
+    expect(await screen.findByRole("button", { name: "Contact Seller" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Contact Seller" }));
+
+    expect(screen.getByText("Rice", { selector: "strong" })).toBeTruthy();
+    expect(screen.getByText(/Available: 12 quintal/)).toBeTruthy();
+    fireEvent.change(screen.getByLabelText("Requested quantity"), {
+      target: { value: "2.5" },
+    });
+    fireEvent.change(screen.getByLabelText("Quantity unit"), {
+      target: { value: "QUINTAL" },
+    });
+    fireEvent.change(screen.getByLabelText("Message"), {
+      target: { value: "Is this rice available this week?" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Send enquiry" }));
+
+    expect(await screen.findByText("Your enquiry was sent successfully.")).toBeTruthy();
+    expect(apiMock.createProduceEnquiry).toHaveBeenCalledWith(
+      authMock.context.firebaseUser,
+      {
+        listingId: "listing-1",
+        requestedQuantity: 2.5,
+        unit: "QUINTAL",
+        message: "Is this rice available this week?",
+      },
+    );
+  });
+
+  it("validates the required message and listing quantity before posting", async () => {
+    renderMarketplace("/marketplace/listing-1/");
+    fireEvent.click(await screen.findByRole("button", { name: "Contact Seller" }));
+    const form = document.querySelector("form");
+    if (!form) {
+      throw new Error("Enquiry form was not rendered.");
+    }
+
+    fireEvent.submit(form);
+    expect((await screen.findByRole("alert")).textContent).toContain(
+      "Enter a message of 1 to 2000 characters.",
+    );
+    expect(apiMock.createProduceEnquiry).not.toHaveBeenCalled();
+
+    fireEvent.change(screen.getByLabelText("Requested quantity"), {
+      target: { value: "13" },
+    });
+    fireEvent.change(screen.getByLabelText("Message"), {
+      target: { value: "Please reserve this quantity." },
+    });
+    fireEvent.submit(form);
+    expect((await screen.findByRole("alert")).textContent).toContain(
+      "Enter a quantity within the available listing amount",
+    );
+    expect(apiMock.createProduceEnquiry).not.toHaveBeenCalled();
+  });
+
+  it("prevents concurrent duplicate submissions and shows progress", async () => {
+    let resolveRequest: ((value: { id: string }) => void) | undefined;
+    apiMock.createProduceEnquiry.mockImplementation(
+      () => new Promise((resolve) => {
+        resolveRequest = resolve;
+      }),
+    );
+    renderMarketplace("/marketplace/listing-1/");
+    fireEvent.click(await screen.findByRole("button", { name: "Contact Seller" }));
+    fireEvent.change(screen.getByLabelText("Message"), {
+      target: { value: "Please share more details." },
+    });
+    const form = document.querySelector("form");
+    if (!form) {
+      throw new Error("Enquiry form was not rendered.");
+    }
+
+    fireEvent.submit(form);
+    fireEvent.submit(form);
+    expect(apiMock.createProduceEnquiry).toHaveBeenCalledTimes(1);
+    expect(screen.getByText("Sending your enquiry…")).toBeTruthy();
+
+    resolveRequest?.({ id: "enquiry-1" });
+    expect(await screen.findByText("Your enquiry was sent successfully.")).toBeTruthy();
+  });
+
+  it("does not offer contact seller to blocked or unauthenticated users", async () => {
+    authMock.context.profile = { id: "buyer-1", role: "USER", status: "BLOCKED" };
+    authMock.context.isAuthenticated = false;
+    const blocked = renderMarketplace("/marketplace/listing-1/");
+    await screen.findByRole("heading", { name: "Rice" });
+    expect(screen.queryByRole("button", { name: "Contact Seller" })).toBeNull();
+    blocked.unmount();
+
+    authMock.context.profile = null;
+    authMock.context.firebaseUser = null;
+    renderMarketplace("/marketplace/listing-1/");
+    await screen.findByRole("heading", { name: "Rice" });
+    expect(screen.queryByRole("button", { name: "Contact Seller" })).toBeNull();
+  });
+
+  it("shows a clear failure if enquiry creation is rejected", async () => {
+    apiMock.createProduceEnquiry.mockRejectedValue(new ApiError(403, "http"));
+    renderMarketplace("/marketplace/listing-1/");
+    fireEvent.click(await screen.findByRole("button", { name: "Contact Seller" }));
+    fireEvent.change(screen.getByLabelText("Message"), {
+      target: { value: "Please share more details." },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Send enquiry" }));
+
+    expect((await screen.findByRole("alert")).textContent).toContain(
+      "You’re not allowed to enquire about this listing.",
+    );
   });
 
   it("replaces a broken backend image with the accessible fallback", async () => {

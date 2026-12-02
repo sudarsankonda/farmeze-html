@@ -4,7 +4,7 @@ const apiOrigin = "https://api.farmeze.test";
 const browserOrigin = "http://127.0.0.1:5173";
 const corsHeaders = {
   "access-control-allow-origin": browserOrigin,
-  "access-control-allow-methods": "GET, POST, PUT, OPTIONS",
+  "access-control-allow-methods": "GET, POST, PUT, PATCH, OPTIONS",
   "access-control-allow-headers": "*",
   "access-control-expose-headers": "Retry-After",
 };
@@ -20,6 +20,7 @@ interface MockState {
   verifyRequests: number;
   profileRequests: number;
   myListingRequests: number;
+  enquiryCreateBody?: Record<string, unknown>;
   firebaseSignInRequests: number;
   tokenRefreshRequests: number;
 }
@@ -129,6 +130,108 @@ async function installMocks(page: Page, options: MockOptions = {}) {
           }),
         });
       }
+    } else if (
+      url.pathname === "/api/v1/listings/listing-1" &&
+      request.method() === "GET"
+    ) {
+      await route.fulfill({
+        status: 200,
+        headers: { ...corsHeaders, "content-type": "application/json" },
+        body: envelope({
+          id: "listing-1",
+          farmerId: "farmer-2",
+          listingType: "SELL",
+          cropName: "Rice",
+          category: "Grains",
+          variety: "Sona Masuri",
+          quantity: 12,
+          unit: "QUINTAL",
+          expectedPrice: 2200,
+          priceUnit: "QUINTAL",
+          harvestDate: "2026-12-15",
+          district: "Nalgonda",
+          state: "Telangana",
+          description: "Fresh harvested rice.",
+          status: "ACTIVE",
+          createdAt: "2026-12-01T10:00:00Z",
+          updatedAt: "2026-12-01T10:00:00Z",
+          seller: {
+            sellerId: "farmer-2",
+            sellerName: "Marketplace Farmer",
+            businessName: null,
+            profilePhotoUrl: null,
+            mobileNumber: "+919999999999",
+            location: "Nalgonda",
+          },
+        }),
+      });
+    } else if (
+      url.pathname === "/api/v1/listings/listing-1/images" &&
+      request.method() === "GET"
+    ) {
+      await route.fulfill({
+        status: 200,
+        headers: { ...corsHeaders, "content-type": "application/json" },
+        body: envelope([]),
+      });
+    } else if (
+      url.pathname === "/api/v1/enquiries" &&
+      request.method() === "POST"
+    ) {
+      state.enquiryCreateBody = request.postDataJSON() as Record<string, unknown>;
+      await route.fulfill({
+        status: 200,
+        headers: { ...corsHeaders, "content-type": "application/json" },
+        body: envelope({
+          id: "enquiry-1",
+          listingId: "listing-1",
+          cropName: "Rice",
+          variety: "Sona Masuri",
+          buyerId: "user-1",
+          buyerDisplayName: null,
+          farmerId: "farmer-2",
+          requestedQuantity: 12,
+          unit: "QUINTAL",
+          message: "Interested in this rice listing.",
+          status: "PENDING",
+          createdAt: new Date().toISOString(),
+          updatedAt: new Date().toISOString(),
+        }),
+      });
+    } else if (
+      url.pathname === "/api/v1/enquiries/my" &&
+      request.method() === "GET"
+    ) {
+      const body = state.enquiryCreateBody;
+      await route.fulfill({
+        status: 200,
+        headers: { ...corsHeaders, "content-type": "application/json" },
+        body: envelope({
+          content: body
+            ? [{
+                id: "enquiry-1",
+                listingId: "listing-1",
+                cropName: "Rice",
+                variety: "Sona Masuri",
+                buyerId: "user-1",
+                buyerDisplayName: null,
+                farmerId: "farmer-2",
+                requestedQuantity: body.requestedQuantity,
+                unit: body.unit,
+                message: body.message,
+                status: "PENDING",
+                createdAt: new Date().toISOString(),
+                updatedAt: new Date().toISOString(),
+              }]
+            : [],
+          number: Number(url.searchParams.get("page") ?? "0"),
+          totalPages: body ? 1 : 0,
+          last: true,
+          first: true,
+          totalElements: body ? 1 : 0,
+          empty: !body,
+        }),
+      });
     } else if (
       url.pathname.endsWith("/api/v1/listings/my") ||
       url.pathname.endsWith("/api/v1/listings")
@@ -272,6 +375,34 @@ test("successful ADMIN login opens the customer dashboard without an admin redir
   await expect(page.getByRole("heading", { name: "Test Farmer" })).toBeVisible();
   await expect(page.getByRole("navigation", { name: "Main navigation" }).getByRole("link", { name: "Administration" })).toHaveCount(0);
   expect(mocks.myListingRequests).toBeGreaterThan(0);
+});
+
+test("customer contacts a seller and views the created enquiry", async ({ page }) => {
+  const mocks = await installMocks(page);
+  await page.goto("/login/");
+  await sendOtp(page);
+  await verifyOtp(page);
+  await page.goto("/marketplace/listing-1/");
+
+  await expect(page.getByRole("heading", { name: "Rice" })).toBeVisible();
+  await expect(page.getByText("+919999999999")).toHaveCount(0);
+  await page.getByRole("button", { name: "Contact Seller" }).click();
+  await page.getByLabel("Message").fill("Interested in this rice listing.");
+  await page.getByRole("button", { name: "Send enquiry" }).click();
+  await expect(page.getByText("Your enquiry was sent successfully.")).toBeVisible();
+  expect(mocks.enquiryCreateBody).toEqual({
+    listingId: "listing-1",
+    requestedQuantity: 12,
+    unit: "QUINTAL",
+    message: "Interested in this rice listing.",
+  });
+
+  await page.getByRole("navigation", { name: "Main navigation" })
+    .getByRole("link", { name: "My Enquiries" })
+    .click();
+  await expect(page.getByRole("heading", { name: "My Enquiries" })).toBeVisible();
+  await expect(page.getByText("Rice")).toBeVisible();
+  await expect(page.getByText("Seller details are not included with enquiries")).toBeVisible();
 });
 
 test("authenticated dashboard navigation is available on small screens", async ({ page }) => {

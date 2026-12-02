@@ -1,9 +1,11 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router";
 import { Container } from "../components/common/Container";
 import { ListingImageGallery } from "../components/marketplace/ListingImages";
+import { useAuth } from "../lib/auth/AuthProvider";
 import {
   ApiError,
+  createProduceEnquiry,
   getListingDetail,
   getListingImages,
   type ListingDetail,
@@ -41,13 +43,48 @@ function formattedDate(value: string) {
       });
 }
 
+function enquiryError(error: unknown) {
+      if (error instanceof ApiError) {
+        if (error.status === 400) {
+          return "Check the requested quantity and message, then try again.";
+        }
+        if (error.status === 401) {
+          return "Your session has expired. Sign in again to contact this seller.";
+        }
+        if (error.status === 403) {
+          return "You’re not allowed to enquire about this listing.";
+        }
+        if (error.status === 404) {
+          return "This listing is no longer available for enquiries.";
+        }
+        if (error.status === 429) {
+          return "Too many requests. Please wait a moment and try again.";
+        }
+        if (error.code === "network") {
+          return "We couldn’t connect to FarmEZE. Check your connection and try again.";
+        }
+      }
+      return "We couldn’t send your enquiry. Please try again.";
+}
+
+const unitFactors = { KG: 1, QUINTAL: 100, TONNE: 1000 } as const;
+
 export default function ListingDetailPage() {
   const { id } = useParams();
+      const { firebaseUser, isAuthenticated, profile } = useAuth();
   const [listing, setListing] = useState<ListingDetail | null>(null);
   const [images, setImages] = useState<ListingImage[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [imageError, setImageError] = useState(false);
+      const [showEnquiryForm, setShowEnquiryForm] = useState(false);
+      const [requestedQuantity, setRequestedQuantity] = useState("");
+      const [enquiryUnit, setEnquiryUnit] = useState<ListingDetail["unit"]>("KG");
+      const [enquiryMessage, setEnquiryMessage] = useState("");
+      const [enquiryErrorMessage, setEnquiryErrorMessage] = useState("");
+      const [enquirySuccess, setEnquirySuccess] = useState(false);
+      const [submittingEnquiry, setSubmittingEnquiry] = useState(false);
+      const submissionInFlight = useRef(false);
 
   const loadListing = useCallback(async (isActive: () => boolean = () => true) => {
     setLoading(true);
@@ -127,9 +164,65 @@ export default function ListingDetailPage() {
     );
   }
 
-  const sellerName = listing.seller.sellerName || listing.seller.businessName;
-  const createdDate = formattedDate(listing.createdAt);
-  const location = [listing.district, listing.state].filter(Boolean).join(", ");
+  const currentListing = listing;
+  const sellerName = currentListing.seller.sellerName || currentListing.seller.businessName;
+  const createdDate = formattedDate(currentListing.createdAt);
+  const location = [currentListing.district, currentListing.state].filter(Boolean).join(", ");
+  const canEnquire =
+    isAuthenticated &&
+    profile?.status === "ACTIVE" &&
+    currentListing.listingType === "SELL" &&
+    currentListing.status === "ACTIVE" &&
+    currentListing.farmerId !== profile.id;
+
+  function openEnquiryForm() {
+    setRequestedQuantity(String(currentListing.quantity));
+    setEnquiryUnit(currentListing.unit);
+    setEnquiryMessage("");
+    setEnquiryErrorMessage("");
+    setShowEnquiryForm(true);
+  }
+
+  async function submitEnquiry(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!firebaseUser || !canEnquire || submissionInFlight.current) {
+      return;
+    }
+    const quantity = Number(requestedQuantity);
+    const message = enquiryMessage.trim();
+    if (
+      !/^\d{1,9}(\.\d{1,3})?$/.test(requestedQuantity) ||
+      !Number.isFinite(quantity) ||
+      quantity <= 0 ||
+      quantity * unitFactors[enquiryUnit] > currentListing.quantity * unitFactors[currentListing.unit]
+    ) {
+      setEnquiryErrorMessage("Enter a quantity within the available listing amount (up to 3 decimal places).");
+      return;
+    }
+    if (!message || message.length > 2000) {
+      setEnquiryErrorMessage("Enter a message of 1 to 2000 characters.");
+      return;
+    }
+
+    submissionInFlight.current = true;
+    setSubmittingEnquiry(true);
+    setEnquiryErrorMessage("");
+    try {
+      await createProduceEnquiry(firebaseUser, {
+        listingId: currentListing.id,
+        requestedQuantity: quantity,
+        unit: enquiryUnit,
+        message,
+      });
+      setShowEnquiryForm(false);
+      setEnquirySuccess(true);
+    } catch (requestError) {
+      setEnquiryErrorMessage(enquiryError(requestError));
+    } finally {
+      submissionInFlight.current = false;
+      setSubmittingEnquiry(false);
+    }
+  }
 
   return (
     <div className="customer-dashboard">
@@ -151,25 +244,25 @@ export default function ListingDetailPage() {
           <div className="listing-detail__content">
             <div className="my-listing-card__top">
               <span className="listing-type">
-                {listing.listingType === "SELL" ? "For sale" : "Buying"}
+                {currentListing.listingType === "SELL" ? "For sale" : "Buying"}
               </span>
-              <span className={`listing-status listing-status--${listing.status.toLowerCase()}`}>
-                {listing.status}
+              <span className={`listing-status listing-status--${currentListing.status.toLowerCase()}`}>
+                {currentListing.status}
               </span>
             </div>
-            <h1>{listing.cropName}</h1>
-            {listing.category && <p className="listing-detail__category">{listing.category}</p>}
+            <h1>{currentListing.cropName}</h1>
+            {currentListing.category && <p className="listing-detail__category">{currentListing.category}</p>}
             <dl className="listing-detail__facts">
               <div>
                 <dt>Quantity</dt>
-                <dd>{listing.quantity} {listing.unit.toLowerCase()}</dd>
+                <dd>{currentListing.quantity} {currentListing.unit.toLowerCase()}</dd>
               </div>
               <div>
                 <dt>Price</dt>
                 <dd>
-                  {listing.expectedPrice == null
+                  {currentListing.expectedPrice == null
                     ? "Not specified"
-                    : `₹${listing.expectedPrice} / ${listing.priceUnit ?? listing.unit}`}
+                    : `₹${currentListing.expectedPrice} / ${currentListing.priceUnit ?? currentListing.unit}`}
                 </dd>
               </div>
               {location && (
@@ -178,10 +271,10 @@ export default function ListingDetailPage() {
                   <dd>{location}</dd>
                 </div>
               )}
-              {listing.harvestDate && (
+              {currentListing.harvestDate && (
                 <div>
                   <dt>Harvest date</dt>
-                  <dd>{formattedDate(listing.harvestDate) ?? listing.harvestDate}</dd>
+                  <dd>{formattedDate(currentListing.harvestDate) ?? currentListing.harvestDate}</dd>
                 </div>
               )}
               {createdDate && (
@@ -191,17 +284,100 @@ export default function ListingDetailPage() {
                 </div>
               )}
             </dl>
-            {listing.description && (
+            {currentListing.description && (
               <section className="listing-detail__description">
                 <h2>Description</h2>
-                <p>{listing.description}</p>
+                <p>{currentListing.description}</p>
               </section>
             )}
-            {(sellerName || listing.seller.location) && (
+            {(sellerName || currentListing.seller.location) && (
               <section className="listing-detail__seller">
                 <h2>Seller</h2>
                 {sellerName && <p>{sellerName}</p>}
-                {listing.seller.location && <p>{listing.seller.location}</p>}
+                {currentListing.seller.location && <p>{currentListing.seller.location}</p>}
+              </section>
+            )}
+            {canEnquire && (
+              <section aria-labelledby="contact-seller-heading" className="listing-enquiry">
+                <h2 id="contact-seller-heading">Contact Seller</h2>
+                <p>Send an enquiry about {currentListing.cropName}. Seller phone numbers are not shared here.</p>
+                {enquirySuccess && (
+                  <p className="dashboard-success" role="status">
+                    Your enquiry was sent successfully.
+                  </p>
+                )}
+                {!showEnquiryForm ? (
+                  <button
+                    className="button button--primary button--medium"
+                    onClick={openEnquiryForm}
+                    type="button"
+                  >
+                    Contact Seller
+                  </button>
+                ) : (
+                  <form className="listing-enquiry__form" onSubmit={(event) => void submitEnquiry(event)}>
+                    <p className="listing-enquiry__context">
+                      <strong>{currentListing.cropName}</strong>
+                      {currentListing.variety && ` · ${currentListing.variety}`}
+                      <span>
+                        Available: {currentListing.quantity} {currentListing.unit.toLowerCase()}
+                      </span>
+                    </p>
+                    <label htmlFor="enquiry-quantity">Requested quantity</label>
+                    <div className="listing-enquiry__quantity">
+                      <input
+                        autoComplete="off"
+                        id="enquiry-quantity"
+                        inputMode="decimal"
+                        max="999999999"
+                        min="0.001"
+                        onChange={(event) => setRequestedQuantity(event.target.value)}
+                        required
+                        step="0.001"
+                        type="number"
+                        value={requestedQuantity}
+                      />
+                      <select
+                        aria-label="Quantity unit"
+                        onChange={(event) => setEnquiryUnit(event.target.value as ListingDetail["unit"])}
+                        value={enquiryUnit}
+                      >
+                        <option value="KG">KG</option>
+                        <option value="QUINTAL">QUINTAL</option>
+                        <option value="TONNE">TONNE</option>
+                      </select>
+                    </div>
+                    <label htmlFor="enquiry-message">Message</label>
+                    <textarea
+                      id="enquiry-message"
+                      maxLength={2000}
+                      onChange={(event) => setEnquiryMessage(event.target.value)}
+                      required
+                      rows={4}
+                      value={enquiryMessage}
+                    />
+                    <p className="listing-enquiry__count">{enquiryMessage.length}/2000 characters</p>
+                    {enquiryErrorMessage && <p className="dashboard-inline-error" role="alert">{enquiryErrorMessage}</p>}
+                    <div className="listing-enquiry__actions">
+                      <button
+                        className="button button--primary button--medium"
+                        disabled={submittingEnquiry}
+                        type="submit"
+                      >
+                        {submittingEnquiry ? "Sending enquiry…" : "Send enquiry"}
+                      </button>
+                      <button
+                        className="button button--outline button--medium"
+                        disabled={submittingEnquiry}
+                        onClick={() => setShowEnquiryForm(false)}
+                        type="button"
+                      >
+                        Cancel
+                      </button>
+                    </div>
+                    {submittingEnquiry && <p aria-live="polite" role="status">Sending your enquiry…</p>}
+                  </form>
+                )}
               </section>
             )}
           </div>
