@@ -17,5 +17,8 @@ export default {
     "/contact",
     "/privacy-policy",
     "/terms",
+    "/login",
+    "/account",
+    "/admin",
   ],
 } satisfies Config;

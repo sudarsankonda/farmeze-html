@@ -4,12 +4,46 @@ Static FarmEZE website for [farmeze.in](https://farmeze.in), built with React Ro
 
 ## Development
 
-Use Node.js 24 and npm:
+Use Node.js 24.12 or newer within major version 24, and npm 10 or newer:
 
 ```sh
 npm ci
 npm run dev
 ```
+
+For browser authentication, copy `.env.example` to `.env` and set the public Firebase Web configuration and API base URL. The example uses the API's configured local port (`9000`); set `VITE_API_BASE_URL` to the actual API origin for deployment:
+
+```text
+VITE_API_BASE_URL
+VITE_FIREBASE_API_KEY
+VITE_FIREBASE_AUTH_DOMAIN
+VITE_FIREBASE_PROJECT_ID
+VITE_FIREBASE_APP_ID
+```
+
+`VITE_*` values are included in the website bundle. Use only Firebase Web client configuration; never put Firebase Admin credentials or service-account files in this project. Register `farmeze.in` (and `localhost` for local development) in the matching Firebase project's authorized domains. The canonical production website origin is `https://farmeze.in`; configure that exact origin in the backend CORS allowlist. Add `https://www.farmeze.in` only if that hostname directly serves the website.
+
+For Pages deployment, set the five `VITE_*` values above as repository-level GitHub Actions variables. The workflow consumes them at build time and stops a production deployment if any are missing; these are public web settings, not Admin credentials.
+
+Run the auth and app checks with:
+
+```sh
+npm test
+npm run test:e2e
+npm run lint
+npm run typecheck
+npm run build
+```
+
+Install the Playwright browser once before running the browser suite:
+
+```sh
+npm exec -- playwright install chromium
+```
+
+The browser suite uses mocked Firebase Auth and backend responses; it does not send OTPs or exercise a live Firebase project.
+
+Firebase Auth uses SDK-managed `browserSessionPersistence`. OTP verification exchanges the backend custom token through Firebase, then the site validates the Firebase UID and loads `/api/v1/users/me` before granting access to customer or admin routes.
 
 Available scripts:
 
@@ -29,6 +63,8 @@ React Router prerenders all public routes with SSR disabled:
 - `/contact/`
 - `/privacy-policy/`
 - `/terms/`
+
+The authentication entry points `/login/`, `/account/`, and `/admin/` are also prerendered for direct navigation and refresh. Account and admin pages render a restoration state until Firebase and the active FarmEZE profile have been checked.
 
 The production artifact is `build/client` (not `dist`). Each route is emitted as an HTML file in that directory, so GitHub Pages can serve direct navigation and refreshes without an SPA fallback. Vite uses `/` as its production base for the custom domain.
 

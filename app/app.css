@@ -189,6 +189,18 @@ h3 {
   margin-top: 0.5rem;
 }
 
+.site-nav__logout {
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  text-align: left;
+}
+
+.site-nav__error {
+  color: var(--color-error);
+  font-size: var(--text-small);
+}
+
 .menu-toggle {
   display: inline-grid;
   width: 2.75rem;
@@ -505,6 +517,98 @@ h3 {
   place-items: center;
   background: #edf2e9;
   color: var(--color-primary);
+}
+
+.auth-page {
+  display: grid;
+  min-height: 55vh;
+  place-items: center;
+  padding-block: var(--spacing-section);
+}
+
+.auth-card {
+  width: min(100% - 2rem, 31rem);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-card);
+  padding: clamp(1.25rem, 5vw, 2.25rem);
+}
+
+.auth-card h1 {
+  margin-bottom: 0.75rem;
+  font-size: clamp(1.8rem, 6vw, 2.5rem);
+}
+
+.auth-card__intro,
+.auth-card__footer {
+  color: var(--color-muted);
+}
+
+.auth-form {
+  display: grid;
+  gap: 0.75rem;
+  margin-top: 1.5rem;
+}
+
+.auth-form label {
+  font-weight: 650;
+}
+
+.auth-form input {
+  width: 100%;
+  min-height: 3rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-control);
+  background: var(--color-surface);
+  padding: 0.65rem 0.8rem;
+}
+
+.auth-form input:focus-visible {
+  outline: 3px solid rgb(33 103 67 / 25%);
+  outline-offset: 1px;
+}
+
+.auth-phone-input {
+  display: flex;
+  min-height: 3rem;
+  align-items: center;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-control);
+  background: var(--color-surface);
+  padding-left: 0.8rem;
+}
+
+.auth-phone-input span {
+  color: var(--color-muted);
+  font-weight: 650;
+}
+
+.auth-phone-input input {
+  border: 0;
+  outline: none;
+}
+
+.auth-form--otp {
+  border-top: 1px solid var(--color-border);
+  padding-top: 1.5rem;
+}
+
+.auth-message {
+  border-radius: var(--radius-control);
+  background: #edf4e9;
+  color: var(--color-primary-dark);
+  padding: 0.75rem 1rem;
+}
+
+.auth-message--error {
+  background: #fff0ef;
+  color: var(--color-error);
+}
+
+.auth-card__footer {
+  margin: 1.5rem 0 0;
+  font-size: var(--text-small);
 }
 
 .home-page {

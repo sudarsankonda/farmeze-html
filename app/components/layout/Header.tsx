@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "react-router";
 import { buttonClassName } from "../common/Button";
 import { Container } from "../common/Container";
+import { useAuth } from "../../lib/auth/AuthProvider";
 
 const appInformationPath = "/contact/";
 
@@ -27,6 +28,8 @@ export function Header() {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
   const { pathname } = useLocation();
+  const { firebaseUser, isAuthenticated, loading, logout, profile } = useAuth();
+  const [logoutError, setLogoutError] = useState(false);
 
   useEffect(() => {
     if (!isMenuOpen) {
@@ -46,6 +49,16 @@ export function Header() {
 
   function closeMenu() {
     setIsMenuOpen(false);
+  }
+
+  async function handleLogout() {
+    setLogoutError(false);
+    try {
+      await logout();
+      closeMenu();
+    } catch {
+      setLogoutError(true);
+    }
   }
 
   return (
@@ -95,6 +108,54 @@ export function Header() {
           >
             Get the App
           </Link>
+          {!loading && isAuthenticated ? (
+            <>
+              <Link
+                className="site-nav__link"
+                onClick={closeMenu}
+                to="/account/"
+              >
+                {profile?.fullName || "Account"}
+              </Link>
+              <button
+                className="site-nav__link site-nav__logout"
+                onClick={() => void handleLogout()}
+                type="button"
+              >
+                Log out
+              </button>
+            </>
+          ) : !loading && !firebaseUser ? (
+            <Link
+              className="site-nav__link"
+              onClick={closeMenu}
+              to="/login/"
+            >
+              Login
+            </Link>
+          ) : !loading ? (
+            <>
+              <Link
+                className="site-nav__link"
+                onClick={closeMenu}
+                to="/account/"
+              >
+                Account
+              </Link>
+              <button
+                className="site-nav__link site-nav__logout"
+                onClick={() => void handleLogout()}
+                type="button"
+              >
+                Log out
+              </button>
+            </>
+          ) : null}
+          {logoutError && (
+            <span className="site-nav__error" role="alert">
+              Could not log out. Please try again.
+            </span>
+          )}
         </nav>
 
         <button

@@ -7,4 +7,7 @@ export default [
   route("contact", "routes/contact.tsx"),
   route("privacy-policy", "routes/privacy-policy.tsx"),
   route("terms", "routes/terms.tsx"),
+  route("login", "routes/login.tsx"),
+  route("account", "routes/account.tsx"),
+  route("admin", "routes/admin.tsx"),
 ] satisfies RouteConfig;
