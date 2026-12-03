@@ -2115,6 +2115,18 @@ h3 {
   margin-top: auto;
 }
 
+.my-listing-card__actions,
+.listing-status-confirmation__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.65rem;
+}
+
+.listing-status-confirmation {
+  margin-bottom: 1rem;
+}
+
 .dashboard-pagination {
   display: flex;
   align-items: center;

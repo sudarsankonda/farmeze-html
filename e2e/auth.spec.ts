@@ -382,6 +382,7 @@ test("customer contacts a seller and views the created enquiry", async ({ page }
   await page.goto("/login/");
   await sendOtp(page);
   await verifyOtp(page);
+  await expect(page).toHaveURL(/\/account\/?$/);
   await page.goto("/marketplace/listing-1/");
 
   await expect(page.getByRole("heading", { name: "Rice" })).toBeVisible();

@@ -359,9 +359,13 @@ export function getListingDetail(id: string): Promise<ListingDetail> {
   );
 }
 
-export function getListingImages(id: string): Promise<ListingImage[]> {
+export function getListingImages(
+  id: string,
+  firebaseUser?: FirebaseAuthUser,
+): Promise<ListingImage[]> {
   return apiRequest<ListingImage[]>(
     `/api/v1/listings/${encodeURIComponent(id)}/images`,
+    firebaseUser ? { firebaseUser } : undefined,
   );
 }
 
@@ -426,6 +430,21 @@ export function updateProduceListing(
       firebaseUser,
       method: "PUT",
       body: listing,
+    },
+  );
+}
+
+export function changeProduceListingStatus(
+  firebaseUser: FirebaseAuthUser,
+  id: string,
+  status: Listing["status"],
+): Promise<Listing> {
+  return apiRequest<Listing>(
+    `/api/v1/listings/${encodeURIComponent(id)}/status`,
+    {
+      firebaseUser,
+      method: "PATCH",
+      body: { status },
     },
   );
 }

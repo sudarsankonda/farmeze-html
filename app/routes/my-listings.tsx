@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "react-router";
 import { AuthGuard } from "../components/auth/AuthGuard";
 import { Container } from "../components/common/Container";
@@ -17,6 +17,7 @@ import type {
 } from "../lib/auth/api";
 import {
   ApiError,
+  changeProduceListingStatus,
   deleteListingImage,
   getListingDetail,
   getListingImages,
@@ -47,6 +48,27 @@ function requestMessage(error: unknown) {
   return "We couldn't load your listings. Please try again.";
 }
 
+function statusActionMessage(error: unknown) {
+  if (error instanceof ApiError) {
+    if (error.status === 400) return "The listing status change was not accepted. Refresh and try again.";
+    if (error.status === 401) return "Your session has expired. Sign in again to change the status.";
+    if (error.status === 403) return "Only the listing owner can change this listing status.";
+    if (error.status === 404) return "This listing no longer exists.";
+    if (error.status === 429) return "Too many requests. Please wait a moment and try again.";
+  }
+  if (error instanceof ApiError && error.code === "network") {
+    return "We couldn't connect to FarmEZE. Check your connection and try again.";
+  }
+  return "We couldn't change the listing status. Please try again.";
+}
+
+function formattedDate(value: string) {
+  const date = new Date(/^\d{4}-\d{2}-\d{2}$/.test(value) ? `${value}T00:00:00` : value);
+  return Number.isNaN(date.getTime())
+    ? null
+    : date.toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
+}
+
 function MyListingsContent() {
   const { firebaseUser } = useAuth();
   const location = useLocation();
@@ -64,6 +86,10 @@ function MyListingsContent() {
   const [editError, setEditError] = useState("");
   const [saving, setSaving] = useState(false);
   const [uploadStatus, setUploadStatus] = useState("");
+  const [statusConfirmation, setStatusConfirmation] = useState<{ listing: Listing; status: Listing["status"] } | null>(null);
+  const [statusChanging, setStatusChanging] = useState(false);
+  const [statusError, setStatusError] = useState("");
+  const statusSubmissionInFlight = useRef(false);
 
   const loadPage = useCallback(async (requestedPage = 0) => {
     if (!firebaseUser) {
@@ -116,12 +142,23 @@ function MyListingsContent() {
     try {
       const [detailResult, imageResult] = await Promise.allSettled([
         getListingDetail(listing.id),
-        getListingImages(listing.id),
+        getListingImages(listing.id, firebaseUser ?? undefined),
       ]);
-      if (detailResult.status === "rejected") {
-        throw detailResult.reason;
-      }
-      setEditDetails(detailResult.value);
+      const detail = detailResult.status === "fulfilled"
+        ? detailResult.value
+        : {
+            ...listing,
+            category: null,
+            seller: {
+              sellerId: listing.farmerId ?? "",
+              sellerName: null,
+              businessName: null,
+              profilePhotoUrl: null,
+              mobileNumber: null,
+              location: null,
+            },
+          };
+      setEditDetails(detail);
       if (imageResult.status === "fulfilled") {
         setEditImages(imageResult.value);
       } else {
@@ -199,6 +236,30 @@ function MyListingsContent() {
     }
   }
 
+  async function confirmStatusChange() {
+    if (!firebaseUser || !statusConfirmation || statusSubmissionInFlight.current) return;
+    statusSubmissionInFlight.current = true;
+    setStatusChanging(true);
+    setStatusError("");
+    try {
+      await changeProduceListingStatus(
+        firebaseUser,
+        statusConfirmation.listing.id,
+        statusConfirmation.status,
+      );
+      await loadPage(pageNumber);
+      setStatusConfirmation(null);
+      setNoticeText(
+        `Listing status changed to ${statusConfirmation.status}.`,
+      );
+    } catch (requestError) {
+      setStatusError(statusActionMessage(requestError));
+    } finally {
+      statusSubmissionInFlight.current = false;
+      setStatusChanging(false);
+    }
+  }
+
   const editDraft = editing && editDetails
     ? listingDraft({
         ...editing,
@@ -223,6 +284,42 @@ function MyListingsContent() {
 
         {noticeText && <p className="dashboard-success" role="status">{noticeText}</p>}
         {editError && <p className="dashboard-inline-error" role="alert">{editError}</p>}
+
+        {statusConfirmation && (
+          <section className="dashboard-panel listing-status-confirmation" aria-labelledby="status-confirmation-title">
+            <h2 id="status-confirmation-title">Change listing status</h2>
+            <p>
+              Change <strong>{statusConfirmation.listing.cropName}</strong> from{" "}
+              <strong>{statusConfirmation.listing.status}</strong> to{" "}
+              <strong>{statusConfirmation.status}</strong>?
+              {statusConfirmation.status !== "ACTIVE"
+                ? " This will remove it from the public marketplace and prevent new enquiries."
+                : " This will make it available in the public marketplace again."}
+            </p>
+            {statusError && <p className="dashboard-inline-error" role="alert">{statusError}</p>}
+            <div className="listing-status-confirmation__actions">
+              <button
+                className="button button--primary button--small"
+                disabled={statusChanging}
+                onClick={() => void confirmStatusChange()}
+                type="button"
+              >
+                {statusChanging ? "Changing status…" : `Change to ${statusConfirmation.status}`}
+              </button>
+              <button
+                className="button button--outline button--small"
+                disabled={statusChanging}
+                onClick={() => {
+                  setStatusConfirmation(null);
+                  setStatusError("");
+                }}
+                type="button"
+              >
+                Cancel
+              </button>
+            </div>
+          </section>
+        )}
 
         {editing && editDetails && editDraft && (
           <section aria-labelledby="edit-listing-title" className="dashboard-edit-panel">
@@ -277,16 +374,29 @@ function MyListingsContent() {
                     <div><dt>Price</dt><dd>{listing.expectedPrice == null ? "Not specified" : `₹${listing.expectedPrice} / ${listing.priceUnit ?? listing.unit}`}</dd></div>
                     <div><dt>Location</dt><dd>{[listing.district, listing.state].filter(Boolean).join(", ")}</dd></div>
                     <div><dt>Harvest date</dt><dd>{listing.harvestDate}</dd></div>
+                    <div><dt>Created</dt><dd>{formattedDate(listing.createdAt) ?? listing.createdAt}</dd></div>
                   </dl>
                   {listing.description && <p className="my-listing-description">{listing.description}</p>}
-                  {listing.status === "ACTIVE" && (
+                  <div className="my-listing-card__actions">
                     <button className="button button--outline button--small" onClick={() => void beginEdit(listing)} type="button">
                       Edit listing
                     </button>
-                  )}
-                  {listing.status !== "ACTIVE" && (
-                    <p className="dashboard-form-note">Editing is available for active listings only on the website.</p>
-                  )}
+                    {(["ACTIVE", "SOLD", "INACTIVE"] as Listing["status"][])
+                      .filter((status) => status !== listing.status)
+                      .map((status) => (
+                        <button
+                          className="button button--text button--small"
+                          key={status}
+                          onClick={() => {
+                            setStatusError("");
+                            setStatusConfirmation({ listing, status });
+                          }}
+                          type="button"
+                        >
+                          Mark {status.charAt(0) + status.slice(1).toLowerCase()}
+                        </button>
+                      ))}
+                  </div>
                 </article>
               ))}
             </div>

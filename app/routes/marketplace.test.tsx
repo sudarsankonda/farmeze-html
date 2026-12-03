@@ -268,6 +268,31 @@ describe("marketplace listing details and images", () => {
     );
   });
 
+  it("hides enquiry actions for a backend-reported unavailable listing", async () => {
+    apiMock.getListingDetail.mockResolvedValue({
+      ...detail,
+      status: "INACTIVE",
+    });
+    renderMarketplace("/marketplace/listing-1/");
+
+    expect(await screen.findByText("Listing unavailable")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Contact Seller" })).toBeNull();
+  });
+
+  it("maps backend 404 enquiry rejection to an unavailable-listing error", async () => {
+    apiMock.createProduceEnquiry.mockRejectedValue(new ApiError(404, "http"));
+    renderMarketplace("/marketplace/listing-1/");
+    fireEvent.click(await screen.findByRole("button", { name: "Contact Seller" }));
+    fireEvent.change(screen.getByLabelText("Message"), {
+      target: { value: "Is this listing still available?" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Send enquiry" }));
+
+    expect((await screen.findByRole("alert")).textContent).toContain(
+      "This listing is no longer available for enquiries.",
+    );
+  });
+
   it("replaces a broken backend image with the accessible fallback", async () => {
     apiMock.getListingImages.mockResolvedValue([images[0]]);
     renderMarketplace("/marketplace/listing-1/");

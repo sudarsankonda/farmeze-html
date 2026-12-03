@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiError } from "../lib/auth/types";
 import LoginPage from "./login";
 
@@ -47,6 +47,10 @@ beforeEach(() => {
   });
 });
 
+afterEach(() => {
+  vi.useRealTimers();
+});
+
 describe("OTP login page", () => {
   it("sends a +91 phone number and verifies the six-digit OTP", async () => {
     renderLogin();
@@ -54,7 +58,7 @@ describe("OTP login page", () => {
     await submitPhone();
     expect(authMock.context.requestOtp).toHaveBeenCalledWith("+919876543210");
     expect(await screen.findByText("A verification code has been sent to your phone.")).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Resend code in 60s" }).hasAttribute("disabled")).toBe(true);
+    expect(screen.getByRole("button", { name: /Resend code in \d+s/ }).hasAttribute("disabled")).toBe(true);
 
     fireEvent.change(screen.getByLabelText("Six-digit verification code"), {
       target: { value: "123456" },

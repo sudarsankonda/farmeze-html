@@ -164,6 +164,23 @@ export default function ListingDetailPage() {
     );
   }
 
+  if (listing.status !== "ACTIVE") {
+    return (
+      <div className="customer-dashboard">
+        <Container>
+          <section aria-labelledby="listing-unavailable-title" className="dashboard-panel dashboard-empty">
+            <h1 id="listing-unavailable-title">Listing unavailable</h1>
+            <p role="alert">
+              This listing is currently <strong>{listing.status}</strong> and cannot receive enquiries.
+            </p>
+            <Link className="dashboard-text-link" to="/account/listings/">Back to My Listings</Link>
+            <Link className="dashboard-text-link" to="/marketplace/">Back to Marketplace</Link>
+          </section>
+        </Container>
+      </div>
+    );
+  }
+
   const currentListing = listing;
   const sellerName = currentListing.seller.sellerName || currentListing.seller.businessName;
   const createdDate = formattedDate(currentListing.createdAt);
