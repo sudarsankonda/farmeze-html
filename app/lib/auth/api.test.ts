@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   ApiError,
+  createProduceListing,
   createProduceEnquiry,
   deleteListingImage,
   getMyEnquiries,
@@ -172,6 +173,46 @@ describe("auth API client", () => {
     expect(vi.mocked(fetch)).toHaveBeenCalledTimes(1);
   });
 
+  it("sends Idempotency-Key and the exact payload for listing creation", async () => {
+    const user = createUser();
+    vi.mocked(fetch).mockResolvedValueOnce(
+      successResponse({ id: "listing-1" }),
+    );
+
+    await expect(
+      createProduceListing(
+        user,
+        {
+          listingType: "SELL",
+          cropName: "Rice",
+          variety: "Sona",
+          quantity: 10,
+          unit: "QUINTAL",
+          expectedPrice: 2200,
+          priceUnit: "QUINTAL",
+          harvestDate: "2026-12-10",
+          district: "Nalgonda",
+          description: "Fresh rice",
+          category: "Grains",
+          state: "Telangana",
+          latitude: null,
+          longitude: null,
+        },
+        "listing-key",
+      ),
+    ).resolves.toMatchObject({ id: "listing-1" });
+
+    const [url, options] = vi.mocked(fetch).mock.calls[0];
+    expect(url).toBe("https://api.example.test/api/v1/listings");
+    expect(options?.method).toBe("POST");
+    expect(new Headers(options?.headers).get("Idempotency-Key")).toBe("listing-key");
+    expect(JSON.parse(String(options?.body))).toMatchObject({
+      listingType: "SELL",
+      cropName: "Rice",
+      quantity: 10,
+    });
+  });
+
   it("uses the current-user listings and profile-update contracts", async () => {
     const user = createUser();
     const page = {
@@ -289,7 +330,7 @@ describe("auth API client", () => {
         requestedQuantity: 2.5,
         unit: "QUINTAL",
         message: "Interested in this crop.",
-      }),
+      }, "enquiry-key"),
     ).resolves.toEqual(enquiry);
     await expect(getMyEnquiries(user, 1, 10)).resolves.toEqual(page);
     await expect(getReceivedEnquiries(user)).resolves.toEqual(page);
@@ -314,6 +355,7 @@ describe("auth API client", () => {
     });
     expect(calls[4][1]?.method).toBe("PATCH");
     expect(JSON.parse(String(calls[4][1]?.body))).toEqual({ status: "ACCEPTED" });
+    expect(new Headers(calls[0][1]?.headers).get("Idempotency-Key")).toBe("enquiry-key");
     for (const [, options] of calls) {
       expect(new Headers(options?.headers).get("Authorization")).toBe("Bearer id-token");
     }

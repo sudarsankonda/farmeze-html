@@ -13,6 +13,7 @@ interface ApiRequestOptions {
   body?: unknown;
   allowNullData?: boolean;
   firebaseUser?: FirebaseAuthUser;
+  idempotencyKey?: string;
   method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
 }
 
@@ -193,6 +194,9 @@ async function apiRequest<T>(
 ): Promise<T> {
   const method = options.method ?? "GET";
   const baseHeaders = new Headers({ Accept: "application/json" });
+  if (options.idempotencyKey) {
+    baseHeaders.set("Idempotency-Key", options.idempotencyKey);
+  }
   const formBody =
     typeof FormData !== "undefined" && options.body instanceof FormData
       ? options.body
@@ -411,11 +415,13 @@ export function deleteListingImage(
 export function createProduceListing(
   firebaseUser: FirebaseAuthUser,
   listing: ProduceListingCreate,
+  idempotencyKey?: string,
 ): Promise<Listing> {
   return apiRequest<Listing>("/api/v1/listings", {
     firebaseUser,
     method: "POST",
     body: listing,
+    idempotencyKey,
   });
 }
 
@@ -452,11 +458,13 @@ export function changeProduceListingStatus(
 export function createProduceEnquiry(
   firebaseUser: FirebaseAuthUser,
   enquiry: CreateProduceEnquiry,
+  idempotencyKey?: string,
 ): Promise<ProduceEnquiry> {
   return apiRequest<ProduceEnquiry>("/api/v1/enquiries", {
     firebaseUser,
     method: "POST",
     body: enquiry,
+    idempotencyKey,
   });
 }
 

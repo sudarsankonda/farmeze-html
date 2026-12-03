@@ -104,6 +104,7 @@ function renderMarketplace(path = "/marketplace/") {
 }
 
 beforeEach(() => {
+  sessionStorage.clear();
   vi.stubEnv("VITE_API_BASE_URL", "https://api.example.test/");
   apiMock.getListingDetail.mockReset().mockResolvedValue(detail);
   apiMock.getListingImages.mockReset().mockResolvedValue(images);
@@ -183,6 +184,7 @@ describe("marketplace listing details and images", () => {
         unit: "QUINTAL",
         message: "Is this rice available this week?",
       },
+      expect.any(String),
     );
   });
 

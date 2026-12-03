@@ -11,6 +11,11 @@ import {
   type ListingDetail,
   type ListingImage,
 } from "../lib/auth/api";
+import {
+  beginPendingSubmission,
+  clearPendingSubmission,
+  IdempotencyConflictError,
+} from "../lib/idempotency";
 
 export function meta() {
   return [
@@ -45,6 +50,9 @@ function formattedDate(value: string) {
 
 function enquiryError(error: unknown) {
       if (error instanceof ApiError) {
+        if (error.status === 409) {
+          return "This enquiry conflicts with an earlier request. Review the details; do not resubmit blindly.";
+        }
         if (error.status === 400) {
           return "Check the requested quantity and message, then try again.";
         }
@@ -225,12 +233,29 @@ export default function ListingDetailPage() {
     setSubmittingEnquiry(true);
     setEnquiryErrorMessage("");
     try {
-      await createProduceEnquiry(firebaseUser, {
+      const payload = {
         listingId: currentListing.id,
         requestedQuantity: quantity,
         unit: enquiryUnit,
         message,
-      });
+      };
+      let pending;
+      try {
+        pending = beginPendingSubmission(
+          firebaseUser.uid,
+          `enquiry-create:${currentListing.id}`,
+          payload,
+        );
+      } catch (requestError) {
+        if (requestError instanceof IdempotencyConflictError) {
+          setEnquiryErrorMessage("The enquiry details changed from an earlier pending request. Review or cancel this form before starting a new enquiry.");
+          return;
+        } else {
+          throw requestError;
+        }
+      }
+      await createProduceEnquiry(firebaseUser, payload, pending.key);
+      clearPendingSubmission(firebaseUser.uid, `enquiry-create:${currentListing.id}`);
       setShowEnquiryForm(false);
       setEnquirySuccess(true);
     } catch (requestError) {
@@ -386,7 +411,12 @@ export default function ListingDetailPage() {
                       <button
                         className="button button--outline button--medium"
                         disabled={submittingEnquiry}
-                        onClick={() => setShowEnquiryForm(false)}
+                        onClick={() => {
+                          if (firebaseUser) {
+                            clearPendingSubmission(firebaseUser.uid, `enquiry-create:${currentListing.id}`);
+                          }
+                          setShowEnquiryForm(false);
+                        }}
                         type="button"
                       >
                         Cancel

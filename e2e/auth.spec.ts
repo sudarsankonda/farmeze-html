@@ -21,6 +21,10 @@ interface MockState {
   profileRequests: number;
   myListingRequests: number;
   enquiryCreateBody?: Record<string, unknown>;
+  enquiryCreateKey?: string;
+  listingCreateBody?: Record<string, unknown>;
+  listingCreateKey?: string;
+  listingCreateRequests: number;
   firebaseSignInRequests: number;
   tokenRefreshRequests: number;
 }
@@ -60,6 +64,7 @@ async function installMocks(page: Page, options: MockOptions = {}) {
     verifyRequests: 0,
     profileRequests: 0,
     myListingRequests: 0,
+    listingCreateRequests: 0,
     firebaseSignInRequests: 0,
     tokenRefreshRequests: 0,
   };
@@ -179,6 +184,7 @@ async function installMocks(page: Page, options: MockOptions = {}) {
       request.method() === "POST"
     ) {
       state.enquiryCreateBody = request.postDataJSON() as Record<string, unknown>;
+      state.enquiryCreateKey = request.headers()["idempotency-key"];
       await route.fulfill({
         status: 200,
         headers: { ...corsHeaders, "content-type": "application/json" },
@@ -238,6 +244,36 @@ async function installMocks(page: Page, options: MockOptions = {}) {
     ) {
       if (url.pathname.endsWith("/api/v1/listings/my")) {
         state.myListingRequests += 1;
+      } else if (request.method() === "POST") {
+        state.listingCreateRequests += 1;
+        state.listingCreateBody = request.postDataJSON() as Record<string, unknown>;
+        state.listingCreateKey = request.headers()["idempotency-key"];
+        await route.fulfill({
+          status: 200,
+          headers: { ...corsHeaders, "content-type": "application/json" },
+          body: envelope({
+            id: "listing-1",
+            farmerId: "user-1",
+            listingType: "SELL",
+            cropName: state.listingCreateBody?.cropName,
+            variety: state.listingCreateBody?.variety ?? null,
+            quantity: state.listingCreateBody?.quantity,
+            unit: state.listingCreateBody?.unit,
+            expectedPrice: state.listingCreateBody?.expectedPrice ?? null,
+            priceUnit: state.listingCreateBody?.priceUnit ?? null,
+            harvestDate: state.listingCreateBody?.harvestDate,
+            district: state.listingCreateBody?.district,
+            description: state.listingCreateBody?.description ?? null,
+            status: "ACTIVE",
+            createdAt: new Date().toISOString(),
+            updatedAt: new Date().toISOString(),
+            state: state.listingCreateBody?.state ?? null,
+            latitude: null,
+            longitude: null,
+            distanceKm: null,
+          }),
+        });
+        return;
       }
       await route.fulfill({
         status: 200,
@@ -397,6 +433,9 @@ test("customer contacts a seller and views the created enquiry", async ({ page }
     unit: "QUINTAL",
     message: "Interested in this rice listing.",
   });
+  expect(mocks.enquiryCreateKey).toMatch(
+    /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i,
+  );
 
   await page.getByRole("navigation", { name: "Main navigation" })
     .getByRole("link", { name: "My Enquiries" })

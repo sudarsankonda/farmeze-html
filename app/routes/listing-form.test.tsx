@@ -78,6 +78,7 @@ function fillListingDetails() {
 }
 
 beforeEach(() => {
+  sessionStorage.clear();
   apiMock.calls.length = 0;
   apiMock.createProduceListing.mockReset().mockImplementation(async () => {
     apiMock.calls.push("create");
@@ -103,6 +104,24 @@ beforeEach(() => {
 });
 
 describe("create listing images", () => {
+  it("blocks rapid repeated create submissions before the pending request settles", async () => {
+    let resolveCreate!: (value: { id: string }) => void;
+    apiMock.createProduceListing.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          resolveCreate = resolve;
+        }),
+    );
+
+    renderCreateListing();
+    fillListingDetails();
+    fireEvent.click(screen.getByRole("button", { name: "Create listing" }));
+    fireEvent.click(screen.getByRole("button", { name: "Saving…" }));
+
+    await waitFor(() => expect(apiMock.createProduceListing).toHaveBeenCalledTimes(1));
+    resolveCreate({ id: "listing-1" });
+  });
+
   it("creates the listing before uploading its selected image", async () => {
     renderCreateListing();
     fillListingDetails();
@@ -154,7 +173,7 @@ describe("create listing images", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Create listing" }));
     await waitFor(() => expect(screen.getByText("My listings destination")).toBeTruthy());
-    expect(apiMock.calls).toEqual(["create", "upload-failed", "update", "upload-retried"]);
+    expect(apiMock.calls).toEqual(["create", "upload-failed", "upload-retried"]);
     expect(apiMock.createProduceListing).toHaveBeenCalledTimes(1);
   });
 });

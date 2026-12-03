@@ -4,7 +4,7 @@ import tseslint from "typescript-eslint";
 
 export default tseslint.config(
   {
-    ignores: ["build/**", ".react-router/**", "node_modules/**"],
+    ignores: ["build/**", ".react-router/**", "node_modules/**", "test-results/**", "dist/**"],
   },
   js.configs.recommended,
   ...tseslint.configs.recommended,
