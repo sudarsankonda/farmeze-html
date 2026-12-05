@@ -164,7 +164,8 @@ function apiUrl(path: string) {
   if (!baseUrl) {
     throw new ApiError(0, "configuration");
   }
-  return `${baseUrl.replace(/\/+$/, "")}${path}`;
+  const normalizedPath = path.startsWith("/") ? path : `/${path}`;
+  return `${baseUrl.replace(/\/+$/, "")}${normalizedPath}`;
 }
 
 function parseRetryAfter(value: string | null): number | undefined {

@@ -7,7 +7,7 @@
 | Local emulator | `http://10.0.2.2:9000` | `http://localhost:9000` via `VITE_API_BASE_URL` | Spring Boot on `9000` |
 | Physical Android device | Reachable host URL supplied with `FARMEZE_DEBUG_API_BASE_URL` | Same local or integration API origin | Spring Boot on `9000` or integration deployment |
 | Integration | Explicit integration URL in Android Gradle property | Explicit integration HTTPS URL in Vite environment | Integration deployment URL |
-| Production | `https://api.farmeze.in` | `VITE_API_BASE_URL` supplied by GitHub Actions | `https://api.farmeze.in` behind existing HTTPS proxy |
+| Production | `https://api.farmeze.in` | `VITE_API_BASE_URL=https://api.farmeze.in` fixed by `.env.production` and GitHub Actions | `https://api.farmeze.in` behind existing HTTPS proxy |
 
 These are configuration sources, not evidence that a deployment is live.
 
@@ -29,7 +29,7 @@ Debug cleartext traffic is enabled only for debug builds. Release cleartext traf
 
 Local development uses `VITE_API_BASE_URL=http://localhost:9000`. Copy `.env.example` to `.env` and set public values.
 
-Production builds require `VITE_API_BASE_URL` to be an HTTPS origin. The GitHub Pages workflow requires it and the public Firebase variables as deployment repository variables. Production builds reject missing values, localhost values, and URLs with paths.
+Production builds require `VITE_API_BASE_URL` to equal `https://api.farmeze.in`. The GitHub Pages workflow sets this public value directly and requires the public Firebase variables as deployment repository variables. Production builds reject missing values, localhost values, HTTP values, paths, ports, credentials, and unintended domains.
 
 Vite variables are public browser configuration. Never place private Firebase Admin credentials or service-account data in them.
 
