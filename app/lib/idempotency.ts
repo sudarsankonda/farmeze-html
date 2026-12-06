@@ -54,12 +54,53 @@ function generateKey(): string {
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
 }
 
-function readRecord(userId: string, operation: IdempotencyOperation): PendingSubmission | null {
-  if (typeof sessionStorage === "undefined") {
+function getBrowserStorage(): Storage | null {
+  if (typeof localStorage === "undefined") {
     return null;
   }
+  return localStorage;
+}
+
+function normalizeDecimal(value: unknown): string {
+  if (typeof value === "number") {
+    if (!Number.isFinite(value)) return "";
+    return value.toString();
+  }
+  if (typeof value === "string") {
+    const normalized = value.trim();
+    if (!normalized) return "";
+    const numeric = Number(normalized);
+    return Number.isFinite(numeric) ? numeric.toString() : normalized;
+  }
+  return "";
+}
+
+export function enquiryPayloadFingerprint(payload: {
+  listingId: string;
+  requestedQuantity: number | string;
+  unit: string;
+  message: string | null;
+}): string {
+  return JSON.stringify({
+    listingId: payload.listingId,
+    requestedQuantity: normalizeDecimal(payload.requestedQuantity),
+    unit: payload.unit,
+    message: payload.message?.trim() || "",
+  });
+}
+
+function readRecord(userId: string, operation: IdempotencyOperation): PendingSubmission | null {
+  const storage = getBrowserStorage();
+  if (!storage) return null;
   try {
-    const raw = sessionStorage.getItem(storageKey(userId, operation));
+    let raw = storage.getItem(storageKey(userId, operation));
+    if (!raw && typeof sessionStorage !== "undefined") {
+      raw = sessionStorage.getItem(storageKey(userId, operation));
+      if (raw) {
+        storage.setItem(storageKey(userId, operation), raw);
+        sessionStorage.removeItem(storageKey(userId, operation));
+      }
+    }
     if (!raw) {
       return null;
     }
@@ -100,8 +141,9 @@ export function beginPendingSubmission(
     return existing;
   }
   const record = { key: generateKey(), payloadFingerprint: fingerprint };
-  if (typeof sessionStorage !== "undefined") {
-    sessionStorage.setItem(storageKey(userId, operation), JSON.stringify(record));
+  const storage = getBrowserStorage();
+  if (storage) {
+    storage.setItem(storageKey(userId, operation), JSON.stringify(record));
   }
   return record;
 }
@@ -112,10 +154,11 @@ export function setPendingResourceId(
   resourceId: string,
 ): void {
   const record = readRecord(userId, operation);
-  if (!record || typeof sessionStorage === "undefined") {
+  const storage = getBrowserStorage();
+  if (!record || !storage) {
     return;
   }
-  sessionStorage.setItem(
+  storage.setItem(
     storageKey(userId, operation),
     JSON.stringify({ ...record, resourceId }),
   );
@@ -134,6 +177,8 @@ export function clearPendingSubmission(
   userId: string,
   operation: IdempotencyOperation,
 ): void {
+  const storage = getBrowserStorage();
+  storage?.removeItem(storageKey(userId, operation));
   if (typeof sessionStorage !== "undefined") {
     sessionStorage.removeItem(storageKey(userId, operation));
   }

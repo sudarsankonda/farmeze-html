@@ -105,6 +105,7 @@ function renderMarketplace(path = "/marketplace/") {
 
 beforeEach(() => {
   sessionStorage.clear();
+  localStorage.clear();
   vi.stubEnv("VITE_API_BASE_URL", "https://api.example.test/");
   apiMock.getListingDetail.mockReset().mockResolvedValue(detail);
   apiMock.getListingImages.mockReset().mockResolvedValue(images);

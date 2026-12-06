@@ -14,6 +14,7 @@ import {
 import {
   beginPendingSubmission,
   clearPendingSubmission,
+  enquiryPayloadFingerprint,
   IdempotencyConflictError,
 } from "../lib/idempotency";
 
@@ -239,12 +240,13 @@ export default function ListingDetailPage() {
         unit: enquiryUnit,
         message,
       };
+      const enquiryFingerprint = enquiryPayloadFingerprint(payload);
       let pending;
       try {
         pending = beginPendingSubmission(
           firebaseUser.uid,
           `enquiry-create:${currentListing.id}`,
-          payload,
+          JSON.parse(enquiryFingerprint),
         );
       } catch (requestError) {
         if (requestError instanceof IdempotencyConflictError) {
@@ -259,6 +261,12 @@ export default function ListingDetailPage() {
       setShowEnquiryForm(false);
       setEnquirySuccess(true);
     } catch (requestError) {
+      if (
+        requestError instanceof ApiError &&
+        (requestError.status === 400 || requestError.status === 404)
+      ) {
+        clearPendingSubmission(firebaseUser.uid, `enquiry-create:${currentListing.id}`);
+      }
       setEnquiryErrorMessage(enquiryError(requestError));
     } finally {
       submissionInFlight.current = false;

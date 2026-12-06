@@ -3,6 +3,7 @@ import {
   beginPendingSubmission,
   clearPendingSubmission,
   getPendingSubmission,
+  enquiryPayloadFingerprint,
   setPendingResourceId,
   payloadFingerprint,
   replacePendingSubmission,
@@ -12,6 +13,7 @@ import {
 describe("browser idempotency operations", () => {
   beforeEach(() => {
     sessionStorage.clear();
+    localStorage.clear();
   });
 
   it("generates stable keys and separates operations and users", () => {
@@ -48,6 +50,22 @@ describe("browser idempotency operations", () => {
 
   it("uses canonical payload fingerprints", () => {
     expect(payloadFingerprint({ a: 1, b: [2, 3] })).toBe(payloadFingerprint({ b: [2, 3], a: 1 }));
+  });
+
+  it("uses stable canonical enquiry fingerprints", () => {
+    const first = enquiryPayloadFingerprint({
+      listingId: "listing-1",
+      requestedQuantity: 2.5,
+      unit: "KG",
+      message: "  Available  ",
+    });
+    const retry = enquiryPayloadFingerprint({
+      listingId: "listing-1",
+      requestedQuantity: "2.500",
+      unit: "KG",
+      message: "Available",
+    });
+    expect(retry).toBe(first);
   });
 
   it("preserves resource IDs and rejects changed pending payloads", () => {
