@@ -225,8 +225,8 @@ export default function ListingDetailPage() {
       setEnquiryErrorMessage("Enter a quantity within the available listing amount (up to 3 decimal places).");
       return;
     }
-    if (!message || message.length > 2000) {
-      setEnquiryErrorMessage("Enter a message of 1 to 2000 characters.");
+    if (message.length > 2000) {
+      setEnquiryErrorMessage("The message must be 2000 characters or fewer.");
       return;
     }
 
@@ -238,7 +238,7 @@ export default function ListingDetailPage() {
         listingId: currentListing.id,
         requestedQuantity: quantity,
         unit: enquiryUnit,
-        message,
+        ...(message ? { message } : {}),
       };
       const enquiryFingerprint = enquiryPayloadFingerprint(payload);
       let pending;
@@ -402,7 +402,6 @@ export default function ListingDetailPage() {
                       id="enquiry-message"
                       maxLength={2000}
                       onChange={(event) => setEnquiryMessage(event.target.value)}
-                      required
                       rows={4}
                       value={enquiryMessage}
                     />

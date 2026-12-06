@@ -189,31 +189,34 @@ describe("marketplace listing details and images", () => {
     );
   });
 
-  it("validates the required message and listing quantity before posting", async () => {
+  it("allows an omitted message and validates listing quantity before posting", async () => {
     renderMarketplace("/marketplace/listing-1/");
     fireEvent.click(await screen.findByRole("button", { name: "Contact Seller" }));
-    const form = document.querySelector("form");
-    if (!form) {
-      throw new Error("Enquiry form was not rendered.");
-    }
-
-    fireEvent.submit(form);
-    expect((await screen.findByRole("alert")).textContent).toContain(
-      "Enter a message of 1 to 2000 characters.",
-    );
-    expect(apiMock.createProduceEnquiry).not.toHaveBeenCalled();
-
     fireEvent.change(screen.getByLabelText("Requested quantity"), {
       target: { value: "13" },
     });
-    fireEvent.change(screen.getByLabelText("Message"), {
-      target: { value: "Please reserve this quantity." },
-    });
+    const form = document.querySelector("form");
+    if (!form) throw new Error("Enquiry form was not rendered.");
     fireEvent.submit(form);
     expect((await screen.findByRole("alert")).textContent).toContain(
       "Enter a quantity within the available listing amount",
     );
     expect(apiMock.createProduceEnquiry).not.toHaveBeenCalled();
+
+    fireEvent.change(screen.getByLabelText("Requested quantity"), {
+      target: { value: "2.5" },
+    });
+    fireEvent.submit(form);
+    expect(await screen.findByText("Your enquiry was sent successfully.")).toBeTruthy();
+    expect(apiMock.createProduceEnquiry).toHaveBeenCalledWith(
+      authMock.context.firebaseUser,
+      {
+        listingId: "listing-1",
+        requestedQuantity: 2.5,
+        unit: "QUINTAL",
+      },
+      expect.any(String),
+    );
   });
 
   it("prevents concurrent duplicate submissions and shows progress", async () => {
@@ -282,6 +285,34 @@ describe("marketplace listing details and images", () => {
     expect(screen.queryByRole("button", { name: "Contact Seller" })).toBeNull();
   });
 
+  it("hides enquiry actions for own listings, BUY listings, and SOLD listings", async () => {
+    apiMock.getListingDetail.mockResolvedValue({
+      ...detail,
+      farmerId: "buyer-1",
+    });
+    const ownListing = renderMarketplace("/marketplace/listing-1/");
+    expect(await screen.findByRole("heading", { name: "Rice" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Contact Seller" })).toBeNull();
+    ownListing.unmount();
+
+    apiMock.getListingDetail.mockResolvedValue({
+      ...detail,
+      listingType: "BUY",
+    });
+    const buyListing = renderMarketplace("/marketplace/listing-1/");
+    expect(await screen.findByRole("heading", { name: "Rice" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Contact Seller" })).toBeNull();
+    buyListing.unmount();
+
+    apiMock.getListingDetail.mockResolvedValue({
+      ...detail,
+      status: "SOLD",
+    });
+    renderMarketplace("/marketplace/listing-1/");
+    expect(await screen.findByText("Listing unavailable")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Contact Seller" })).toBeNull();
+  });
+
   it("maps backend 404 enquiry rejection to an unavailable-listing error", async () => {
     apiMock.createProduceEnquiry.mockRejectedValue(new ApiError(404, "http"));
     renderMarketplace("/marketplace/listing-1/");
@@ -294,6 +325,37 @@ describe("marketplace listing details and images", () => {
     expect((await screen.findByRole("alert")).textContent).toContain(
       "This listing is no longer available for enquiries.",
     );
+  });
+
+  it("preserves pending key and payload for network failures and reuses it on retry", async () => {
+    apiMock.createProduceEnquiry
+      .mockRejectedValueOnce(new ApiError(0, "network"))
+      .mockResolvedValueOnce({ id: "enquiry-1" });
+    renderMarketplace("/marketplace/listing-1/");
+    fireEvent.click(await screen.findByRole("button", { name: "Contact Seller" }));
+    fireEvent.change(screen.getByLabelText("Requested quantity"), {
+      target: { value: "2.5" },
+    });
+    fireEvent.submit(document.querySelector("form") as HTMLFormElement);
+    expect((await screen.findByRole("alert")).textContent).toContain("couldn’t connect");
+
+    const firstKey = apiMock.createProduceEnquiry.mock.calls[0][2];
+    fireEvent.submit(document.querySelector("form") as HTMLFormElement);
+    expect(await screen.findByText("Your enquiry was sent successfully.")).toBeTruthy();
+    expect(apiMock.createProduceEnquiry).toHaveBeenCalledTimes(2);
+    expect(apiMock.createProduceEnquiry.mock.calls[1][2]).toBe(firstKey);
+  });
+
+  it("handles HTTP 409 distinctly and does not create a replacement key", async () => {
+    apiMock.createProduceEnquiry.mockRejectedValue(new ApiError(409, "http"));
+    renderMarketplace("/marketplace/listing-1/");
+    fireEvent.click(await screen.findByRole("button", { name: "Contact Seller" }));
+    fireEvent.submit(document.querySelector("form") as HTMLFormElement);
+
+    expect((await screen.findByRole("alert")).textContent).toContain(
+      "conflicts with an earlier request",
+    );
+    expect(apiMock.createProduceEnquiry).toHaveBeenCalledTimes(1);
   });
 
   it("replaces a broken backend image with the accessible fallback", async () => {

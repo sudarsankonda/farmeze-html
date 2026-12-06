@@ -79,7 +79,7 @@ export function enquiryPayloadFingerprint(payload: {
   listingId: string;
   requestedQuantity: number | string;
   unit: string;
-  message: string | null;
+  message?: string | null;
 }): string {
   return JSON.stringify({
     listingId: payload.listingId,

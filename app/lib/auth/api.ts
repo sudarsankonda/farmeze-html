@@ -156,7 +156,7 @@ export interface CreateProduceEnquiry {
   listingId: string;
   requestedQuantity: number;
   unit: Listing["unit"];
-  message: string;
+  message?: string | null;
 }
 
 function apiUrl(path: string) {
