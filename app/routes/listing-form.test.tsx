@@ -79,6 +79,7 @@ function fillListingDetails() {
 
 beforeEach(() => {
   sessionStorage.clear();
+  vi.stubEnv("VITE_API_BASE_URL", "https://api.example.test/");
   apiMock.calls.length = 0;
   apiMock.createProduceListing.mockReset().mockImplementation(async () => {
     apiMock.calls.push("create");
