@@ -115,7 +115,7 @@ async function installMarketplaceMocks(page: Page) {
 
 test("marketplace cards open a refreshable listing detail route", async ({ page }) => {
   const state = await installMarketplaceMocks(page);
-  await page.goto("/marketplace/");
+  await page.goto("/marketplace/", { waitUntil: "domcontentloaded" });
   await page.getByRole("link", { name: /Rice/ }).click();
 
   await expect(page).toHaveURL(/\/marketplace\/listing-1\/$/);

@@ -1,14 +1,21 @@
+import { copyFile } from "node:fs/promises";
+import { resolve } from "node:path";
 import type { Config } from "@react-router/dev/config";
 
 export default {
   buildDirectory: "build",
-  future: {
-    v8_middleware: true,
-    v8_passThroughRequests: true,
-    v8_splitRouteModules: true,
-    v8_trailingSlashAwareDataRequests: true,
-    v8_viteEnvironmentApi: true,
+  buildEnd: async ({ reactRouterConfig }) => {
+    if (reactRouterConfig.ssr !== false) {
+      return;
+    }
+
+    const clientDirectory = resolve(reactRouterConfig.buildDirectory, "client");
+    await copyFile(
+      resolve(clientDirectory, "__spa-fallback.html"),
+      resolve(clientDirectory, "404.html"),
+    );
   },
+  splitRouteModules: true,
   ssr: false,
   prerender: [
     "/",
