@@ -3,15 +3,17 @@ import {
   BriefcaseBusiness,
   Check,
   CircleHelp,
+  LoaderCircle,
   MessageSquareText,
   Send,
 } from "lucide-react";
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import type { LinksFunction, MetaFunction } from "react-router";
 import { Link } from "react-router";
 import { buttonClassName } from "../components/common/Button";
 import { Container } from "../components/common/Container";
 import { SectionHeading } from "../components/common/SectionHeading";
+import { ApiError, submitContact } from "../lib/auth/api";
 
 const description =
   "Contact FarmEZE with a general question, business enquiry, feedback or technical support request.";
@@ -38,13 +40,6 @@ export const links: LinksFunction = () => [
   { rel: "canonical", href: "https://farmeze.in/contact/" },
 ];
 
-const enquiryTypes = [
-  "General enquiries",
-  "Business enquiries",
-  "Feedback and suggestions",
-  "Technical support",
-] as const;
-
 const contactChannels = [
   {
     title: "General enquiries",
@@ -67,25 +62,19 @@ const contactChannels = [
 ] as const;
 
 type ContactField =
-  | "fullName"
+  | "name"
   | "email"
+  | "phone"
   | "subject"
-  | "enquiryType"
   | "message";
 
 type ContactErrors = Partial<Record<ContactField, string>>;
 
-const fieldLabels: Record<ContactField, string> = {
-  fullName: "Full name",
-  email: "Email address",
-  subject: "Subject",
-  enquiryType: "Enquiry type",
-  message: "Message",
-};
-
 export default function Contact() {
   const [errors, setErrors] = useState<ContactErrors>({});
   const [formNotice, setFormNotice] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const submissionInFlight = useRef(false);
 
   function clearFieldError(field: ContactField) {
     setErrors((previous) => {
@@ -100,28 +89,45 @@ export default function Contact() {
     setFormNotice("");
   }
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (submissionInFlight.current) {
+      return;
+    }
+
+    submissionInFlight.current = true;
     const form = event.currentTarget;
     const data = new FormData(form);
     const nextErrors: ContactErrors = {};
 
-    for (const field of Object.keys(fieldLabels) as ContactField[]) {
-      if (!String(data.get(field) ?? "").trim()) {
-        nextErrors[field] = `Enter your ${fieldLabels[field].toLowerCase()}.`;
-      }
-    }
-    if (!String(data.get("enquiryType") ?? "").trim()) {
-      nextErrors.enquiryType = "Select an enquiry type.";
-    }
+    const name = String(data.get("name") ?? "").trim();
+    const email = String(data.get("email") ?? "").trim();
+    const phone = String(data.get("phone") ?? "").trim();
+    const subject = String(data.get("subject") ?? "").trim();
+    const message = String(data.get("message") ?? "").trim();
 
-    const emailInput = form.elements.namedItem("email");
+    if (name.length < 2 || name.length > 100) {
+      nextErrors.name = "Enter a name between 2 and 100 characters.";
+    }
     if (
-      !nextErrors.email &&
-      emailInput instanceof HTMLInputElement &&
-      !emailInput.validity.valid
+      email.length > 254 ||
+      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)
     ) {
-      nextErrors.email = "Enter a valid email address.";
+      nextErrors.email = "Enter a valid email address (maximum 254 characters).";
+    }
+    if (
+      phone &&
+      (!/^\+?[0-9() .-]{7,25}$/.test(phone) ||
+        (phone.match(/\d/g)?.length ?? 0) < 7 ||
+        (phone.match(/\d/g)?.length ?? 0) > 15)
+    ) {
+      nextErrors.phone = "Enter a valid phone number or leave this field blank.";
+    }
+    if (subject.length < 3 || subject.length > 150) {
+      nextErrors.subject = "Enter a subject between 3 and 150 characters.";
+    }
+    if (message.length < 10 || message.length > 3000) {
+      nextErrors.message = "Enter a message between 10 and 3000 characters.";
     }
 
     setErrors(nextErrors);
@@ -138,12 +144,52 @@ export default function Contact() {
       if (control instanceof HTMLElement) {
         control.focus();
       }
+      submissionInFlight.current = false;
       return;
     }
 
-    setFormNotice(
-      "The contact form is not connected yet. Your message has not been sent.",
-    );
+    setSubmitting(true);
+    try {
+      await submitContact({
+        name,
+        email,
+        ...(phone ? { phone } : {}),
+        subject,
+        message,
+        website: String(data.get("website") ?? "").trim(),
+      });
+      form.reset();
+      setErrors({});
+      setFormNotice("Thank you for contacting FarmEZE. Your message has been sent.");
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 400) {
+        setFormNotice("Please review your details and try submitting again.");
+      } else if (error instanceof ApiError && error.status === 413) {
+        setFormNotice("Your message is too large. Shorten it and try again.");
+      } else if (error instanceof ApiError && error.status === 429) {
+        const delay = error.retryAfterSeconds;
+        setFormNotice(
+          delay
+            ? `Too many submissions. Please try again in ${delay} seconds.`
+            : "Too many submissions. Please wait a while and try again.",
+        );
+      } else if (error instanceof ApiError && error.status === 503) {
+        setFormNotice(
+          "Contact submissions are temporarily unavailable. Please email admin.farmeze@gmail.com.",
+        );
+      } else if (error instanceof ApiError && error.code === "network") {
+        setFormNotice(
+          "We couldn't connect to FarmEZE. Check your connection and try again.",
+        );
+      } else {
+        setFormNotice(
+          "We couldn't send your message right now. Please try again or email admin.farmeze@gmail.com.",
+        );
+      }
+    } finally {
+      submissionInFlight.current = false;
+      setSubmitting(false);
+    }
   }
 
   return (
@@ -206,18 +252,12 @@ export default function Contact() {
               </span>
               <div>
                 <h2>Send us a message</h2>
-                <p>All fields are required.</p>
+                <p>Name, email, subject and message are required. Phone is optional.</p>
               </div>
             </div>
 
             <p className="contact-form__notice">
-              This contact form is not connected to a submission service yet.
-              Messages entered here will not be sent or stored. To contact us,
-              email{" "}
-              <a href="mailto:admin.farmeze@gmail.com">
-                admin.farmeze@gmail.com
-              </a>
-              .
+              Use this form to contact the FarmEZE team. We look forward to hearing from you.
             </p>
 
             <form
@@ -225,21 +265,34 @@ export default function Contact() {
               noValidate
               onSubmit={handleSubmit}
             >
+              <div aria-hidden="true" className="contact-form__honeypot">
+                <label htmlFor="contact-website">Website</label>
+                <input
+                  autoComplete="off"
+                  id="contact-website"
+                  name="website"
+                  tabIndex={-1}
+                  type="text"
+                />
+              </div>
+
               <div className="contact-form__field">
                 <label htmlFor="contact-name">Full name <span>(required)</span></label>
                 <input
-                  aria-describedby={errors.fullName ? "contact-name-error" : undefined}
-                  aria-invalid={Boolean(errors.fullName)}
+                  aria-describedby={errors.name ? "contact-name-error" : undefined}
+                  aria-invalid={Boolean(errors.name)}
                   autoComplete="name"
                   id="contact-name"
-                  name="fullName"
-                  onChange={() => clearFieldError("fullName")}
+                  maxLength={100}
+                  minLength={2}
+                  name="name"
+                  onChange={() => clearFieldError("name")}
                   required
                   type="text"
                 />
-                {errors.fullName ? (
+                {errors.name ? (
                   <p className="contact-form__error" id="contact-name-error">
-                    {errors.fullName}
+                    {errors.name}
                   </p>
                 ) : null}
               </div>
@@ -251,6 +304,7 @@ export default function Contact() {
                   aria-invalid={Boolean(errors.email)}
                   autoComplete="email"
                   id="contact-email"
+                  maxLength={254}
                   name="email"
                   onChange={() => clearFieldError("email")}
                   required
@@ -264,11 +318,35 @@ export default function Contact() {
               </div>
 
               <div className="contact-form__field">
+                <label htmlFor="contact-phone">
+                  Phone number <span>(optional)</span>
+                </label>
+                <input
+                  aria-describedby={errors.phone ? "contact-phone-error" : undefined}
+                  aria-invalid={Boolean(errors.phone)}
+                  autoComplete="tel"
+                  id="contact-phone"
+                  inputMode="tel"
+                  maxLength={25}
+                  name="phone"
+                  onChange={() => clearFieldError("phone")}
+                  type="tel"
+                />
+                {errors.phone ? (
+                  <p className="contact-form__error" id="contact-phone-error">
+                    {errors.phone}
+                  </p>
+                ) : null}
+              </div>
+
+              <div className="contact-form__field">
                 <label htmlFor="contact-subject">Subject <span>(required)</span></label>
                 <input
                   aria-describedby={errors.subject ? "contact-subject-error" : undefined}
                   aria-invalid={Boolean(errors.subject)}
                   id="contact-subject"
+                  maxLength={150}
+                  minLength={3}
                   name="subject"
                   onChange={() => clearFieldError("subject")}
                   required
@@ -281,41 +359,14 @@ export default function Contact() {
                 ) : null}
               </div>
 
-              <div className="contact-form__field">
-                <label htmlFor="contact-enquiry">Enquiry type <span>(required)</span></label>
-                <select
-                  aria-describedby={
-                    errors.enquiryType ? "contact-enquiry-error" : undefined
-                  }
-                  aria-invalid={Boolean(errors.enquiryType)}
-                  defaultValue=""
-                  id="contact-enquiry"
-                  name="enquiryType"
-                  onChange={() => clearFieldError("enquiryType")}
-                  required
-                >
-                  <option disabled value="">
-                    Select an enquiry type
-                  </option>
-                  {enquiryTypes.map((enquiryType) => (
-                    <option key={enquiryType} value={enquiryType}>
-                      {enquiryType}
-                    </option>
-                  ))}
-                </select>
-                {errors.enquiryType ? (
-                  <p className="contact-form__error" id="contact-enquiry-error">
-                    {errors.enquiryType}
-                  </p>
-                ) : null}
-              </div>
-
               <div className="contact-form__field contact-form__field--full">
                 <label htmlFor="contact-message">Message <span>(required)</span></label>
                 <textarea
                   aria-describedby={errors.message ? "contact-message-error" : undefined}
                   aria-invalid={Boolean(errors.message)}
                   id="contact-message"
+                  maxLength={3000}
+                  minLength={10}
                   name="message"
                   onChange={() => clearFieldError("message")}
                   required
@@ -333,9 +384,18 @@ export default function Contact() {
                   size: "large",
                   className: "contact-form__submit",
                 })}
+                disabled={submitting}
                 type="submit"
               >
-                Validate message <Check aria-hidden="true" size={18} />
+                {submitting ? (
+                  <>
+                    Sending… <LoaderCircle aria-hidden="true" className="contact-form__spinner" size={18} />
+                  </>
+                ) : (
+                  <>
+                    Send message <Check aria-hidden="true" size={18} />
+                  </>
+                )}
               </button>
               <p
                 aria-live="polite"

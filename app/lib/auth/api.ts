@@ -159,6 +159,15 @@ export interface CreateProduceEnquiry {
   message?: string | null;
 }
 
+export interface ContactSubmission {
+  name: string;
+  email: string;
+  phone?: string;
+  subject: string;
+  message: string;
+  website?: string;
+}
+
 function apiUrl(path: string) {
   const baseUrl = import.meta.env.VITE_API_BASE_URL?.trim();
   if (!baseUrl) {
@@ -299,6 +308,13 @@ export function verifyOtp(phoneNumber: string, otp: string) {
   return apiRequest<OtpVerification>("/api/v1/auth/verify-otp", {
     method: "POST",
     body: { phoneNumber, otp },
+  });
+}
+
+export function submitContact(contact: ContactSubmission) {
+  return apiRequest<string>("/api/v1/contact", {
+    method: "POST",
+    body: contact,
   });
 }
 

@@ -24,9 +24,9 @@ export function Footer() {
             </p>
             <a
               className="site-footer__email"
-              href="mailto:admin@farmeze.in"
+              href="mailto:admin.farmeze@gmail.com"
             >
-              admin@farmeze.in
+              admin.farmeze@gmail.com
             </a>
           </div>
 

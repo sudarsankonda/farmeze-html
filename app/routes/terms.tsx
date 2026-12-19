@@ -341,7 +341,7 @@ export default function Terms() {
             <address>
               <strong>FarmEZE</strong><br />
               Hyderabad, Telangana, India<br />
-              Email: <a href="mailto:admin@farmeze.in">admin@farmeze.in</a>
+              Email: <a href="mailto:admin.farmeze@gmail.com">admin.farmeze@gmail.com</a>
             </address>
           </section>
 

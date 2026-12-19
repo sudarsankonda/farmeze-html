@@ -41,9 +41,51 @@ The health endpoint is `GET /api/v1/health`.
 
 External HTTPS termination may expose port `443` and forward to port `9000`; this document does not assume the external proxy details.
 
+## Contact form
+
+The official FarmEZE contact email is `admin.farmeze@gmail.com`.
+
+The Contact page posts to `POST /api/v1/contact` using the existing `VITE_API_BASE_URL`.
+It submits `name`, `email`, optional `phone`, `subject`, and `message`; the `website` field is
+a honeypot and must be empty. The backend validates these fields independently, limits request
+bodies to 16 KiB, and permits five submissions per client IP in a 15-minute window.
+
+SMTP delivery is disabled until configured. On the VPS, provide these variables to the API
+process using the existing service manager's protected environment mechanism:
+
+| Variable | Purpose |
+|---|---|
+| `CONTACT_MAIL_ENABLED` | Set to `true` only after all mail settings are ready |
+| `CONTACT_MAIL_HOST` | SMTP server hostname; Gmail uses `smtp.gmail.com` |
+| `CONTACT_MAIL_PORT` | SMTP submission port; Gmail uses `587` with STARTTLS |
+| `CONTACT_MAIL_USERNAME` | Authenticated Gmail account; use `admin.farmeze@gmail.com` |
+| `CONTACT_MAIL_PASSWORD` | Gmail App Password (never a regular account password) |
+| `CONTACT_MAIL_FROM` | Authenticated Gmail sender address; use `admin.farmeze@gmail.com` |
+| `CONTACT_MAIL_TO` | Notification recipient; defaults to `admin.farmeze@gmail.com` |
+
+Store these values outside the deployment checkout and source control (for example, in a
+root-owned systemd environment file with permissions restricted to the service administrator).
+Do not pass passwords on shell command lines, commit them, or place them in frontend `VITE_*`
+variables. Gmail requires 2-Step Verification to be enabled on the account before an App Password
+can be created. Use that App Password for `CONTACT_MAIL_PASSWORD`; never put an actual App Password
+in documentation or source control. The API requires SMTP authentication and STARTTLS. If mail
+is disabled or required settings are missing, the API logs the missing variable names (never
+their values) and submissions receive HTTP 503 instead of being silently discarded.
+
+For testing, point an integration instance at a controlled SMTP sandbox/mail sink and set
+`CONTACT_MAIL_TO` to a test mailbox. Do not test by sending messages to the production inbox.
+Use a reserved test address such as `visitor@example.test` in request examples. Successful
+delivery returns HTTP 200 with the standard envelope and `data: "OK"`; validation returns 400,
+oversized requests return 413, rate-limited requests return 429 with `Retry-After`, and
+unavailable SMTP returns 503. The rate limiter is process-local; coordinate a shared limit
+before scaling the API horizontally.
+
 ## CORS
 
 The backend permits exact configured origins only. The local profile permits `http://localhost:5173`. Production requires `FARMEZE_CORS_ALLOWED_ORIGINS` containing exact HTTPS origins, without localhost or wildcards.
+
+For the public contact form, include `https://farmeze.in` and, if the customer site serves it,
+`https://www.farmeze.in` in that exact-origin list.
 
 Allowed methods are `GET`, `POST`, `PUT`, `PATCH`, `DELETE`, and `OPTIONS`. Allowed headers are `Authorization`, `Content-Type`, and `Accept`. `Retry-After` is exposed. Credentials are disabled. Preflight OPTIONS requests are permitted.
 

@@ -3,6 +3,7 @@ import {
   ApiError,
   createProduceListing,
   createProduceEnquiry,
+  submitContact,
   deleteListingImage,
   getMyEnquiries,
   getProduceEnquiry,
@@ -95,6 +96,32 @@ describe("auth API client", () => {
     expect(JSON.parse(String(calls[1][1]?.body))).toEqual({
       phoneNumber: "+919876543210",
       otp: "123456",
+    });
+  });
+
+  it("submits a public contact request through the configured API", async () => {
+    vi.mocked(fetch).mockResolvedValueOnce(successResponse("OK"));
+
+    await expect(
+      submitContact({
+        name: "Visitor Name",
+        email: "visitor@example.test",
+        subject: "FarmEZE enquiry",
+        message: "Please tell me more about FarmEZE.",
+        website: "",
+      }),
+    ).resolves.toBe("OK");
+
+    const [url, options] = vi.mocked(fetch).mock.calls[0];
+    expect(url).toBe("https://api.example.test/api/v1/contact");
+    expect(options?.method).toBe("POST");
+    expect(new Headers(options?.headers).get("Authorization")).toBeNull();
+    expect(JSON.parse(String(options?.body))).toEqual({
+      name: "Visitor Name",
+      email: "visitor@example.test",
+      subject: "FarmEZE enquiry",
+      message: "Please tell me more about FarmEZE.",
+      website: "",
     });
   });
 
