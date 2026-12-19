@@ -3,7 +3,7 @@ import { Link } from "react-router";
 import { Container } from "../components/common/Container";
 
 const description =
-  "Read the FarmEZE draft Privacy Policy to understand the information used by its website and Android app, how it is processed, and what remains to be confirmed.";
+  "Read the FarmEZE Privacy Policy for information about data used by the website and Android app.";
 
 export const meta: MetaFunction = () => [
   { title: "Privacy Policy | FarmEZE" },
@@ -12,15 +12,6 @@ export const meta: MetaFunction = () => [
   { property: "og:description", content: description },
   { property: "og:type", content: "website" },
   { property: "og:url", content: "https://farmeze.in/privacy-policy/" },
-  {
-    property: "og:image",
-    content: "https://farmeze.in/assets/images/farmer-field.webp",
-  },
-  {
-    property: "og:image:alt",
-    content: "An Indian farmer working among green crops",
-  },
-  { name: "twitter:card", content: "summary_large_image" },
 ];
 
 export const links: LinksFunction = () => [
@@ -35,245 +26,288 @@ export default function PrivacyPolicy() {
           <p className="legal-page__eyebrow">FarmEZE · Legal information</p>
           <h1 id="privacy-title">Privacy Policy</h1>
           <p>
-            This draft explains the data practices supported by the FarmEZE
-            website and Android application code reviewed for this version.
+            This policy explains how information is handled when you use the
+            FarmEZE website and Android application.
           </p>
         </Container>
       </section>
 
       <Container>
-        <article aria-label="Draft Privacy Policy" className="legal-document">
-          <aside aria-label="Draft notice" className="legal-draft-notice">
-            <strong>Draft — requires review before publication.</strong> The
-            FarmEZE operator, contact details, retention rules and several
-            service-provider practices still need confirmation. This is not
-            legal approval or a statement of compliance.
-          </aside>
+        <article aria-label="Privacy Policy" className="legal-document">
+          <p><strong>Effective date:</strong> 19 December 2026</p>
+          <p><strong>Last updated:</strong> 19 December 2026</p>
 
-          <p>
-            <strong>Operator:</strong> [LEGAL OPERATOR / ENTITY NAME TO BE
-            CONFIRMED]. No registered address has been supplied for this
-            draft.
-          </p>
-          <p>
-            This policy concerns{" "}
-            <a href="https://farmeze.in/">farmeze.in</a> and the FarmEZE
-            Android application. It describes current behavior found in the
-            website, app and API source reviewed for this draft; it may not
-            describe other systems or later changes.
-          </p>
-
-          <section aria-labelledby="privacy-website">
-            <h2 id="privacy-website">1. Information entered on this website</h2>
+          <section aria-labelledby="privacy-introduction">
+            <h2 id="privacy-introduction">1. Introduction and scope</h2>
             <p>
-              The website contact form asks for your name, email address,
-              subject, enquiry type and message. The current form only checks
-              these fields in your browser. It is not connected to a submission
-              service, and the website code does not send or store the message.
-              Do not use it to send sensitive information.
-            </p>
-            <p>
-              The website is delivered as static pages. The reviewed website
-              source contains no analytics or advertising integration.
-              Hosting-provider access logs, cookies and other infrastructure
-              data practices have not been verified and must be confirmed with
-              the hosting operator.
+              This Privacy Policy explains how information is handled when you
+              use the FarmEZE website at{" "}
+              <a href="https://farmeze.in/">farmeze.in</a> and FarmEZE Android
+              application (together, the “Services”). FarmEZE is the platform
+              name. Website and Android features may handle information
+              differently; this policy describes the information relevant to
+              the features you choose to use.
             </p>
           </section>
 
-          <section aria-labelledby="privacy-app">
-            <h2 id="privacy-app">2. Information used in the Android app</h2>
+          <section aria-labelledby="privacy-contact-details">
+            <h2 id="privacy-contact-details">2. Platform identity and contact</h2>
             <p>
-              Information depends on the features you choose to use. The app
-              and API support the following:
+              For privacy questions, account-related matters, complaints or
+              legal enquiries, contact FarmEZE using the details in section 22.
             </p>
-            <ul>
-              <li>
-                <strong>Account and authentication:</strong> a mobile phone
-                number for one-time-code verification, an account identifier,
-                role and account status. Firebase Authentication is used for
-                the app sign-in token flow.
-              </li>
-              <li>
-                <strong>Profile and preferences:</strong> name, business or
-                farm details, locality, district, state, postal code and your
-                choice about displaying your phone number on public listing
-                details. A profile image URL field exists; the reviewed app
-                does not upload the locally selected profile photo.
-              </li>
-              <li>
-                <strong>Marketplace and communications:</strong> listing or
-                purchase-request details such as crop, variety, quantity,
-                price, harvest date, description and location; uploaded listing
-                photos; and enquiries such as the related listing, quantity and
-                message. Service requests can include a description, requested
-                date, locality, optional coordinates, budget and photos.
-              </li>
-              <li>
-                <strong>Farm features:</strong> saved farm locations and
-                coordinates, and crop-profile details such as crop, variety,
-                growth stage and farming conditions, when you use those
-                features.
-              </li>
-              <li>
-                <strong>Crop Doctor inputs:</strong> the app can accept text,
-                a selected crop image and optional recorded audio. The reviewed
-                implementation runs analysis with a downloaded model on the
-                device; it does not send those inputs to a remote inference
-                service. Optional audio recording requires microphone
-                permission.
-              </li>
-            </ul>
+          </section>
+
+          <section aria-labelledby="privacy-information">
+            <h2 id="privacy-information">3. Information you provide or that is generated</h2>
+            <p>
+              Depending on the features you use, information may include your
+              phone number and account identifier; profile name, farm or
+              business details and location; marketplace listing details,
+              prices, quantities, availability and enquiries; service-request
+              details and provider information; and images, messages or other
+              content you submit. Information may also include saved farm or
+              crop details and, when you use relevant Android features, crop
+              images or recorded audio.
+            </p>
+            <p>
+              You can choose whether to provide optional information. Do not
+              include sensitive information in public listing fields or
+              messages unless it is needed for your interaction.
+            </p>
+          </section>
+
+          <section aria-labelledby="privacy-authentication">
+            <h2 id="privacy-authentication">4. Registration and OTP authentication</h2>
+            <p>
+              When you register or sign in using a phone number, FarmEZE
+              processes the number and the one-time verification code needed
+              to authenticate you. OTP delivery and verification involve
+              FarmEZE&apos;s backend and its OTP provider, 2Factor. Firebase
+              Authentication is used to establish authenticated sessions for
+              the website and app.
+            </p>
+            <p>
+              The website uses browser-session persistence for its Firebase
+              sign-in session. Keep your phone and verification codes secure.
+            </p>
+          </section>
+
+          <section aria-labelledby="privacy-profile">
+            <h2 id="privacy-profile">5. Profile and account information</h2>
+            <p>
+              FarmEZE processes profile and account information to create and
+              maintain your account, show the profile details you provide and
+              support account features. You can update profile information
+              through available account settings.
+            </p>
+          </section>
+
+          <section aria-labelledby="privacy-marketplace">
+            <h2 id="privacy-marketplace">6. Marketplace listings and enquiries</h2>
+            <p>
+              When you create or respond to a marketplace listing, FarmEZE
+              processes the listing information and enquiry details needed to
+              display listings and support communication between users.
+              Active listing information and images may be visible to visitors.
+              Your phone number is displayed on listing details only when the
+              applicable phone-sharing preference allows it.
+            </p>
+          </section>
+
+          <section aria-labelledby="privacy-services">
+            <h2 id="privacy-services">7. Farm service requests and providers</h2>
+            <p>
+              When you use an available farm-service feature, FarmEZE may
+              process the request description, requested date, location,
+              budget, photographs and related provider or communication
+              details that you submit. Request details are used to support the
+              request and interactions between the people involved.
+            </p>
+          </section>
+
+          <section aria-labelledby="privacy-content">
+            <h2 id="privacy-content">8. Images and user-generated content</h2>
+            <p>
+              If you upload a listing image, service-request image or other
+              content, FarmEZE processes it to provide the feature you use,
+              including displaying it to relevant users. Android features may
+              also let you provide crop images or audio for crop-related
+              assistance. The content and any personal information in it may
+              be visible to others according to the feature and your settings.
+            </p>
           </section>
 
           <section aria-labelledby="privacy-location">
-            <h2 id="privacy-location">3. Location and technical information</h2>
+            <h2 id="privacy-location">9. Location information</h2>
             <p>
-              Location permission is optional. If you choose a current farm
-              location, the app can obtain approximate device location, resolve
-              place details and save location information. Saved locations and
-              coordinates can be sent to the FarmEZE API for weather and
-              location features. The weather service uses Open-Meteo for
-              geocoding and forecasts; a place search or forecast may therefore
-              send the corresponding search text or coordinates to that
-              provider. The Android geocoder provider and its data handling
-              have not been confirmed.
+              Location information may include the locality, district, state
+              or coordinates you provide or save. If you choose a location
+              feature in the Android app, it may use device location with your
+              permission. Where a location or weather feature uses an external
+              service such as Open-Meteo, the relevant search text or
+              coordinates may be sent to that service to provide the feature.
             </p>
+          </section>
+
+          <section aria-labelledby="privacy-technical">
+            <h2 id="privacy-technical">10. Device, browser, cookies and sessions</h2>
             <p>
-              The source reviewed does not establish whether production
-              infrastructure records IP addresses, device identifiers, access
-              logs, diagnostic events or other technical information, or how
-              long any such records are kept. These practices require operator
-              verification.
+              The website and app process the technical information needed to
+              make requests and operate on your device or browser. The website
+              uses Firebase browser-session persistence and browser storage
+              for certain in-progress submissions. Browser and device settings
+              may affect these features. This policy does not promise that
+              every browser, host or network diagnostic record is controlled
+              by FarmEZE.
             </p>
           </section>
 
           <section aria-labelledby="privacy-use">
-            <h2 id="privacy-use">4. How information is used</h2>
-            <p>
-              The app and API use submitted information to verify sign-in,
-              maintain profiles and preferences, create and display listings,
-              support buyer-seller enquiries, manage service requests, and
-              provide saved-location, weather and crop-profile features.
-              Crop Doctor inputs are used for on-device analysis as described
-              above.
-            </p>
+            <h2 id="privacy-use">11. How information is used</h2>
+            <ul>
+              <li>to register and authenticate users and maintain sessions;</li>
+              <li>to create and manage profiles, listings, enquiries and service requests;</li>
+              <li>to provide location, weather or crop-related features when used;</li>
+              <li>to communicate with users and respond to requests or complaints;</li>
+              <li>to operate, maintain and protect the Services; and</li>
+              <li>to meet applicable legal obligations and address disputes.</li>
+            </ul>
           </section>
 
           <section aria-labelledby="privacy-sharing">
-            <h2 id="privacy-sharing">5. When information is shared</h2>
-            <ul>
-              <li>
-                <strong>Public marketplace:</strong> active listings and
-                listing images can be viewed without signing in. Listing
-                details identify seller information. Your account phone number
-                is shown on listing details only when you turn on the
-                share-phone preference; it is off by default and can be turned
-                off again in profile preferences.
-              </li>
-              <li>
-                <strong>Other users:</strong> marketplace enquiries are
-                available to the relevant listing owner and requester.
-                Information you put in public listing fields may be visible to
-                anyone.
-              </li>
-              <li>
-                <strong>Authentication and messaging providers:</strong>{" "}
-                Firebase Authentication is used in the sign-in flow. The
-                backend sends phone numbers and verification responses to
-                2Factor for OTP delivery and verification.
-              </li>
-              <li>
-                <strong>Weather provider:</strong> Open-Meteo receives the
-                location query or coordinates needed for the requested
-                geocoding or forecast feature.
-              </li>
-            </ul>
+            <h2 id="privacy-sharing">12. Sharing and service providers</h2>
             <p>
-              The reviewed code does not establish any other routine sharing,
-              advertising, sale of information, provider contracts, data
-              locations or cross-border transfer practices. The operator must
-              verify these details and the providers&apos; current terms before
-              publication.
+              FarmEZE shares information as needed to provide the Services:
+              listing and enquiry information with relevant users; service
+              request information with relevant providers or requesters; and
+              information with service providers that support authentication,
+              OTP delivery, hosting, platform operations or a feature you
+              choose to use. These providers process information for their
+              services and may have their own privacy terms.
             </p>
-          </section>
-
-          <section aria-labelledby="privacy-retention">
-            <h2 id="privacy-retention">6. Retention</h2>
             <p>
-              No complete retention schedule or account-data deletion process
-              was found in the reviewed materials. Profile, listing, enquiry,
-              request, image, authentication-provider and operational-log
-              retention periods must be confirmed by the operator. This draft
-              does not promise deletion after a particular period.
+              FarmEZE does not control how another user or an independent
+              provider uses information after it is shared with them. We may
+              also disclose information where required by law or needed to
+              protect users, the Services or legal rights.
             </p>
           </section>
 
           <section aria-labelledby="privacy-security">
-            <h2 id="privacy-security">7. Security</h2>
+            <h2 id="privacy-security">13. Data storage and security</h2>
             <p>
-              The API requires Firebase authentication for protected account
-              features and applies ownership checks to many user resources.
-              This describes parts of the implementation, not a guarantee of
-              security. Hosting, encryption, access management, backups,
-              incident handling and other safeguards have not been fully
-              verified and require review before publication.
+              Information is processed by FarmEZE&apos;s platform services and
+              the providers used for the features described above. Access to
+              account features is protected by authentication and applicable
+              account permissions. No method of internet transmission or
+              electronic storage can be guaranteed completely secure, so
+              protect your sign-in details and use care when sharing content.
             </p>
           </section>
 
-          <section aria-labelledby="privacy-controls">
-            <h2 id="privacy-controls">8. Privacy controls and account requests</h2>
+          <section aria-labelledby="privacy-retention">
+            <h2 id="privacy-retention">14. Data retention</h2>
             <p>
-              The app supports updating profile information and changing the
-              preference that displays your phone number on listing details.
-              Listing owners can update listing status and manage listing
-              images through the documented API.
-            </p>
-            <p>
-              No self-service account deletion feature or account-deletion API
-              was identified in the reviewed app and backend. You may email an
-              account deletion request to the address in the contact section
-              below. The operator must confirm how requests are verified and
-              handled, what data can be deleted or must be retained, and
-              whether a particular request can be completed. No response or
-              deletion timeline is promised.
+              FarmEZE retains information for as long as reasonably needed to
+              provide the relevant feature, maintain account and platform
+              records, resolve requests or disputes, protect the Services, or
+              meet legal obligations. Retention may vary by information type
+              and feature; no fixed retention period is promised by this
+              policy.
             </p>
           </section>
 
-          <section aria-labelledby="privacy-contact">
-            <h2 id="privacy-contact">9. Privacy enquiries</h2>
+          <section aria-labelledby="privacy-requests">
+            <h2 id="privacy-requests">15. Account deletion and personal-data requests</h2>
             <p>
-              For privacy-related enquiries and account-related requests,
-              including account deletion requests, email{" "}
-              <a href="mailto:admin.farmeze@gmail.com">
-                admin.farmeze@gmail.com
-              </a>
-              . The website&apos;s{" "}
-              <Link to="/contact/">contact form</Link> does not send messages.
-              Inbox monitoring, identity verification and request-handling
-              procedures still need confirmation.
+              The website and app do not currently provide self-service
+              account deletion. To request account closure, access to or
+              correction or deletion of personal information, email FarmEZE
+              using the contact details in section 22. Sending a request does
+              not itself delete an account or record. FarmEZE may need to
+              verify your identity, and some information may need to be kept
+              for legal, security or dispute-related reasons. No completion
+              timeline is promised.
+            </p>
+          </section>
+
+          <section aria-labelledby="privacy-choices">
+            <h2 id="privacy-choices">16. Your choices and rights</h2>
+            <p>
+              You can choose what information to provide, update available
+              profile details, and use the available setting to control whether
+              your phone number is shown on listing details. Depending on the
+              law that applies to you, you may have rights to request access,
+              correction or deletion of personal information. Contact FarmEZE
+              to make a request; applicable legal requirements and permitted
+              exceptions may affect how it is handled.
+            </p>
+          </section>
+
+          <section aria-labelledby="privacy-children">
+            <h2 id="privacy-children">17. Children&apos;s privacy</h2>
+            <p>
+              If you are a child or are below the age at which you may
+              independently consent under the laws that apply to you, use the
+              Services only with any parent or guardian involvement and
+              consent required by those laws. A parent or guardian who has a
+              concern about a child&apos;s information may contact FarmEZE.
+            </p>
+          </section>
+
+          <section aria-labelledby="privacy-links">
+            <h2 id="privacy-links">18. External links</h2>
+            <p>
+              The Services may link to websites or services operated by others.
+              Their privacy practices are governed by their own notices, and
+              FarmEZE is not responsible for their independent handling of
+              information.
             </p>
           </section>
 
           <section aria-labelledby="privacy-changes">
-            <h2 id="privacy-changes">10. Changes to this policy</h2>
+            <h2 id="privacy-changes">19. Changes to this policy</h2>
             <p>
-              Update this page when verified practices change. An effective
-              date, version history and method for notifying app users have
-              not been set in this draft.
+              FarmEZE may update this policy to reflect changes to the Services
+              or applicable requirements. The revised policy will show its
+              effective and last-updated dates. Continued use of the Services
+              after the updated policy takes effect is subject to that policy,
+              to the extent permitted by law.
             </p>
           </section>
 
-          <aside aria-label="Items requiring legal review" className="legal-review-note">
-            <h2>Items to resolve before publication</h2>
-            <ul>
-              <li>Identify the legal operator and confirm who monitors and handles privacy requests at the published email address.</li>
-              <li>Confirm hosting logs, cookies, analytics and diagnostic collection.</li>
-              <li>Verify provider roles, terms, locations and any other data sharing.</li>
-              <li>Set retention, account-deletion, identity-verification and privacy-request procedures.</li>
-              <li>Have counsel review this policy for the actual operating jurisdictions.</li>
-            </ul>
-          </aside>
+          <section aria-labelledby="privacy-contact-method">
+            <h2 id="privacy-contact-method">20. Contacting FarmEZE</h2>
+            <p>
+              Use the contact details below for general enquiries,
+              account-related questions, privacy and personal-data requests,
+              complaints and legal enquiries.
+            </p>
+          </section>
+
+          <section aria-labelledby="privacy-governing-context">
+            <h2 id="privacy-governing-context">21. India context</h2>
+            <p>
+              FarmEZE is operated for users in India. This policy is to be
+              read consistently with applicable Indian law and any mandatory
+              privacy rights that apply to you.
+            </p>
+          </section>
+
+          <section aria-labelledby="privacy-contact">
+            <h2 id="privacy-contact">22. Contact information</h2>
+            <address>
+              <strong>FarmEZE</strong><br />
+              Hyderabad, Telangana, India<br />
+              Email: <a href="mailto:admin@farmeze.in">admin@farmeze.in</a>
+            </address>
+          </section>
+
+          <p>
+            For the rules governing use of the Services, read the{" "}
+            <Link to="/terms/">Terms and Conditions</Link>.
+          </p>
         </article>
       </Container>
     </div>
