@@ -29,6 +29,7 @@ export default {
     "/account/profile",
     "/account/listings",
     "/account/listings/new",
+    "/account/enquiries",
     "/marketplace",
     "/admin",
   ],

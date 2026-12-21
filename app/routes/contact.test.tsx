@@ -39,6 +39,23 @@ beforeEach(() => {
 });
 
 describe("contact form", () => {
+  it("shows the enquiry categories and a single contact email", () => {
+    renderContact();
+
+    expect(screen.getByText("Choose the type of enquiry below or send us a message using the contact form.")).toBeTruthy();
+    expect(screen.getByText("Questions about FarmEZE, feedback, suggestions or technical support.")).toBeTruthy();
+    expect(screen.getByText("Agricultural business, partnerships and collaboration enquiries.")).toBeTruthy();
+    expect(screen.getByText("Privacy questions and account-related requests, including account deletion.")).toBeTruthy();
+
+    const contactEmail = screen.getByRole("link", {
+      name: "admin.farmeze@gmail.com",
+    });
+    expect(contactEmail.getAttribute("href")).toBe("mailto:admin.farmeze@gmail.com");
+    expect(
+      screen.getAllByRole("link", { name: "admin.farmeze@gmail.com" }),
+    ).toHaveLength(1);
+  });
+
   it("validates fields before sending and uses the public contact API", async () => {
     renderContact();
     fireEvent.click(screen.getByRole("button", { name: "Send message" }));

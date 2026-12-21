@@ -11,7 +11,6 @@ import {
 } from "react-router";
 import type { LinksFunction } from "react-router";
 import stylesheet from "./app.css?url";
-import { MainLayout } from "./components/layout/MainLayout";
 import { AuthProvider } from "./lib/auth/AuthProvider";
 
 const structuredData = {
@@ -58,9 +57,7 @@ export function Layout({ children }: { children: ReactNode }) {
         </script>
       </head>
       <body>
-        <AuthProvider>
-          <MainLayout>{children}</MainLayout>
-        </AuthProvider>
+        <AuthProvider>{children}</AuthProvider>
         <ScrollRestoration />
         <Scripts />
       </body>

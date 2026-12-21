@@ -3,14 +3,9 @@ import { useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "react-router";
 import { buttonClassName } from "../common/Button";
 import { Container } from "../common/Container";
-import { useAuth } from "../../lib/auth/AuthProvider";
-
-const appInformationPath = "/contact/";
 
 const navigationLinks = [
   { label: "Home", to: "/", end: true },
-  { label: "Features", to: "/features/" },
-  { label: "About Us", to: "/about/" },
   { label: "Contact", to: "/contact/" },
 ] as const;
 
@@ -27,9 +22,7 @@ function isNavigationLinkActive(pathname: string, to: string, end: boolean) {
 export function Header() {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
-  const { pathname, search } = useLocation();
-  const { firebaseUser, isAuthenticated, loading, logout } = useAuth();
-  const [logoutError, setLogoutError] = useState(false);
+  const { pathname } = useLocation();
 
   useEffect(() => {
     if (!isMenuOpen) {
@@ -51,16 +44,6 @@ export function Header() {
     setIsMenuOpen(false);
   }
 
-  async function handleLogout() {
-    setLogoutError(false);
-    try {
-      await logout();
-      closeMenu();
-    } catch {
-      setLogoutError(true);
-    }
-  }
-
   return (
     <header className="site-header">
       <Container className="site-header__inner">
@@ -70,7 +53,13 @@ export function Header() {
           onClick={closeMenu}
           to="/"
         >
-          Farm<span className="brand__accent">EZE</span>
+          <img
+            alt=""
+            className="brand__icon"
+            height={476}
+            src="/farmeze-brand-icon.png"
+            width={990}
+          />
         </Link>
 
         <nav
@@ -99,130 +88,14 @@ export function Header() {
           })}
           <Link
             className={buttonClassName({
-              variant: "primary",
               size: "small",
               className: "site-nav__cta",
             })}
             onClick={closeMenu}
-            to={appInformationPath}
+            to="/login/"
           >
-            Get the App
+            Login
           </Link>
-          {!loading && isAuthenticated ? (
-            <>
-              <Link
-                aria-current={
-                  isNavigationLinkActive(pathname, "/marketplace/", false)
-                    ? "page"
-                    : undefined
-                }
-                className="site-nav__link"
-                onClick={closeMenu}
-                to="/marketplace/"
-              >
-                Marketplace
-              </Link>
-              <Link
-                aria-current={
-                  isNavigationLinkActive(pathname, "/account/listings/", false)
-                    ? "page"
-                    : undefined
-                }
-                className="site-nav__link"
-                onClick={closeMenu}
-                to="/account/listings/"
-              >
-                My Listings
-              </Link>
-              <Link
-                aria-current={
-                  isNavigationLinkActive(pathname, "/account/enquiries/", false) &&
-                  new URLSearchParams(search).get("view") !== "received"
-                    ? "page"
-                    : undefined
-                }
-                className="site-nav__link"
-                onClick={closeMenu}
-                to="/account/enquiries/"
-              >
-                My Enquiries
-              </Link>
-              <Link
-                aria-current={
-                  isNavigationLinkActive(pathname, "/account/enquiries/", false) &&
-                  new URLSearchParams(search).get("view") === "received"
-                    ? "page"
-                    : undefined
-                }
-                className="site-nav__link"
-                onClick={closeMenu}
-                to="/account/enquiries/?view=received"
-              >
-                Received Enquiries
-              </Link>
-              <Link
-                aria-current={
-                  isNavigationLinkActive(pathname, "/account/", true)
-                    ? "page"
-                    : undefined
-                }
-                className="site-nav__link"
-                onClick={closeMenu}
-                to="/account/"
-              >
-                Dashboard
-              </Link>
-              <Link
-                aria-current={
-                  isNavigationLinkActive(pathname, "/account/profile/", false)
-                    ? "page"
-                    : undefined
-                }
-                className="site-nav__link"
-                onClick={closeMenu}
-                to="/account/profile/"
-              >
-                Account
-              </Link>
-              <button
-                className="site-nav__link site-nav__logout"
-                onClick={() => void handleLogout()}
-                type="button"
-              >
-                Log out
-              </button>
-            </>
-          ) : !loading && !firebaseUser ? (
-            <Link
-              className="site-nav__link"
-              onClick={closeMenu}
-              to="/login/"
-            >
-              Login
-            </Link>
-          ) : !loading && firebaseUser ? (
-            <>
-              <Link
-                className="site-nav__link"
-                onClick={closeMenu}
-                to="/account/"
-              >
-                Account
-              </Link>
-              <button
-                className="site-nav__link site-nav__logout"
-                onClick={() => void handleLogout()}
-                type="button"
-              >
-                Log out
-              </button>
-            </>
-          ) : null}
-          {logoutError && (
-            <span className="site-nav__error" role="alert">
-              Could not log out. Please try again.
-            </span>
-          )}
         </nav>
 
         <button

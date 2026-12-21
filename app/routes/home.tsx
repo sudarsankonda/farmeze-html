@@ -1,28 +1,28 @@
 import {
   ArrowRight,
-  BookOpen,
+  CalendarDays,
   CloudSun,
-  Handshake,
+  GraduationCap,
   Leaf,
+  ScanSearch,
   Smartphone,
   Sprout,
   Store,
+  Wrench,
 } from "lucide-react";
 import type { LinksFunction, MetaFunction } from "react-router";
 import { Link } from "react-router";
-import { Container } from "../components/common/Container";
-import { FeatureCard } from "../components/common/FeatureCard";
-import { ImageWithFallback } from "../components/common/ImageWithFallback";
-import { SectionHeading } from "../components/common/SectionHeading";
 import { buttonClassName } from "../components/common/Button";
+import { Container } from "../components/common/Container";
+import { SectionHeading } from "../components/common/SectionHeading";
 
 const description =
-  "Discover FarmEZE, an agriculture technology platform connecting farmers with agricultural marketplace opportunities, crop guidance and useful farming information.";
+  "FarmEZE connects farmers with agricultural products, crop resources, weather information, farming services and educational opportunities through one digital platform.";
 
 export const meta: MetaFunction = () => [
-  { title: "FarmEZE – Smart Agriculture Platform for Farmers" },
+  { title: "FarmEZE | Everything for Farming, in One Place" },
   { name: "description", content: description },
-  { property: "og:title", content: "FarmEZE – Smart Agriculture Platform for Farmers" },
+  { property: "og:title", content: "FarmEZE | Everything for Farming, in One Place" },
   { property: "og:description", content: description },
   { property: "og:type", content: "website" },
   { property: "og:url", content: "https://farmeze.in/" },
@@ -32,7 +32,7 @@ export const meta: MetaFunction = () => [
   },
   {
     property: "og:image:alt",
-    content: "An Indian farmer working in a lush green paddy field",
+    content: "An Indian farmer working among healthy green paddy crops",
   },
   { name: "twitter:card", content: "summary_large_image" },
 ];
@@ -41,63 +41,48 @@ export const links: LinksFunction = () => [
   { rel: "canonical", href: "https://farmeze.in/" },
 ];
 
-const featureCards = [
+const features = [
   {
-    title: "Agricultural Marketplace",
+    title: "Marketplace",
     description:
-      "Discover agricultural products, list products for sale, and connect with buyers or sellers.",
+      "Discover agricultural products and connect with sellers through the FarmEZE marketplace.",
+    availability: "Better Pricing",
     icon: Store,
-    image: "/assets/images/produce-market.webp",
-    alt: "Fresh produce displayed at a street market in Delhi",
-    width: 1320,
-    height: 1000,
   },
   {
     title: "Crop Doctor",
     description:
-      "Explore crop problem identification and agricultural guidance to better understand concerns in the field.",
-    icon: Sprout,
-    image: "/assets/images/crop-inspection.webp",
-    alt: "A farmer inspecting coffee plants in a lush green plantation",
-    width: 1100,
-    height: 900,
+      "Explore crop health information, visual guides and resources to better understand common crop problems.",
+    availability: "Crop Health",
+    icon: ScanSearch,
   },
   {
     title: "Weather",
     description:
-      "Use weather information to inform day-to-day farm planning and decisions about field activities.",
+      "Access agricultural weather information to stay informed about conditions that matter to your farm.",
+    availability: "Weather Updates",
     icon: CloudSun,
-    image: "/assets/images/weather-fields.webp",
-    alt: "Green agricultural fields beneath a cloudy sky",
-    width: 1200,
-    height: 1000,
-  },
-] as const;
-
-const benefits = [
-  {
-    title: "Agriculture-focused",
-    description:
-      "A digital platform shaped around agricultural work and the people behind it.",
-    icon: Sprout,
   },
   {
-    title: "Product connections",
+    title: "Farm Services",
     description:
-      "A place for agricultural buyers and sellers to discover ways to connect.",
-    icon: Handshake,
+      "Find information and contact options for agricultural services and support for your farming needs.",
+    availability: "Farm Support",
+    icon: Wrench,
   },
   {
-    title: "Useful information",
+    title: "Learn",
     description:
-      "Farming resources and guidance brought together in one accessible place.",
-    icon: BookOpen,
+      "Expand your farming knowledge with educational content, practical insights and agricultural learning resources.",
+    availability: "Agricultural Education",
+    icon: GraduationCap,
   },
   {
-    title: "Designed with farmers in mind",
+    title: "Farm Events",
     description:
-      "Practical technology intended to support the needs of farming communities.",
-    icon: Leaf,
+      "Discover farming events, activities and opportunities to connect with the agricultural community.",
+    availability: "Socialize & Connect",
+    icon: CalendarDays,
   },
 ] as const;
 
@@ -114,34 +99,24 @@ export default function Home() {
               Agriculture, connected
             </p>
             <h1 className="home-hero__title" id="home-hero-title">
-              Smart Farming{" "}
-              <br />
-              Starts <span>Here</span>
+              Everything you need for farming, <span>in one place.</span>
             </h1>
             <p className="home-hero__description">
-              FarmEZE brings agricultural marketplace connections, crop
-              guidance and useful farming information together in one platform.
+              FarmEZE connects farmers with agricultural products, crop
+              resources, weather information, farming services and educational
+              opportunities through one digital platform.
             </p>
             <div className="home-actions">
-              <Link
-                className={buttonClassName({ size: "large" })}
-                to="/features/"
-              >
-                Explore Features <ArrowRight aria-hidden="true" size={18} />
+              <Link className={buttonClassName({ size: "large" })} to="/login/">
+                Get Started <ArrowRight aria-hidden="true" size={18} />
               </Link>
-              <Link
-                className={buttonClassName({
-                  variant: "outline",
-                  size: "large",
-                })}
-                to="/about/"
+              <a
+                className={buttonClassName({ variant: "outline", size: "large" })}
+                href="#farm-eze-features"
               >
-                Discover FarmEZE
-              </Link>
+                Explore Features
+              </a>
             </div>
-            <p className="home-hero__note">
-              Built around the people and work behind agriculture.
-            </p>
           </div>
           <div className="home-hero__visual">
             <img
@@ -158,8 +133,8 @@ export default function Home() {
                 <Sprout size={19} />
               </span>
               <span>
-                <strong>Rooted in agriculture</strong>
-                <small>Made for a more connected farming community</small>
+                <strong>For everyday farming</strong>
+                <small>Discover, learn and connect</small>
               </span>
             </div>
           </div>
@@ -167,233 +142,27 @@ export default function Home() {
       </section>
 
       <section
-        aria-labelledby="home-intro-title"
-        className="home-section home-intro"
-      >
-        <Container className="home-intro__grid">
-          <div className="home-intro__visual">
-            <ImageWithFallback
-              alt="A farmer tending rice fields in India"
-              className="home-intro__image"
-              height={1680}
-              src="/assets/images/farmer-paddy.webp"
-              width={1440}
-            />
-            <span className="home-intro__image-label">
-              A platform for agriculture
-            </span>
-          </div>
-          <div className="home-intro__copy">
-            <SectionHeading
-              description="FarmEZE aims to bring agricultural resources, product connections and digital farming assistance into one accessible platform."
-              eyebrow="Introducing FarmEZE"
-              id="home-intro-title"
-              title="Technology That Works for Farmers"
-            />
-            <p className="home-body-copy">
-              From finding agricultural products to exploring crop guidance and
-              useful farming information, FarmEZE is designed to make digital
-              resources feel closer to everyday agricultural needs.
-            </p>
-            <Link className="home-text-link" to="/about/">
-              Get to know FarmEZE <ArrowRight aria-hidden="true" size={17} />
-            </Link>
-          </div>
-        </Container>
-      </section>
-
-      <section
-        aria-labelledby="home-features-title"
+        aria-labelledby="farm-eze-features-title"
         className="home-section home-features"
+        id="farm-eze-features"
       >
         <Container>
           <SectionHeading
             align="center"
-            description="Explore practical digital tools and information for different parts of the agricultural journey."
-            eyebrow="What you can explore"
-            id="home-features-title"
-            title="Everything Connected to Farming"
+            description="Explore practical tools and information for your farm."
+            eyebrow="FarmEZE features"
+            id="farm-eze-features-title"
+            title="Tools and information for farming"
           />
-          <div className="home-feature-grid">
-            {featureCards.map((feature) => (
-              <article className="home-feature" key={feature.title}>
-                <ImageWithFallback
-                  alt={feature.alt}
-                  className="home-feature__image"
-                  height={feature.height}
-                  src={feature.image}
-                  width={feature.width}
-                />
-                <FeatureCard
-                  className="home-feature__content"
-                  description={feature.description}
-                  href="/features/"
-                  icon={feature.icon}
-                  title={feature.title}
-                />
-              </article>
-            ))}
-          </div>
-        </Container>
-      </section>
-
-      <section
-        aria-labelledby="home-market-title"
-        className="home-section home-promotion home-market"
-      >
-        <Container className="home-promotion__grid">
-          <div className="home-promotion__copy">
-            <SectionHeading
-              description="FarmEZE brings agricultural buyers and sellers closer through product discovery and seller listings, helping people find relevant connections."
-              eyebrow="A marketplace for agriculture"
-              id="home-market-title"
-              title="Connect. Discover. Trade."
-            />
-            <ul className="home-check-list">
-              <li>
-                <Store aria-hidden="true" size={19} />
-                Discover agricultural products
-              </li>
-              <li>
-                <Leaf aria-hidden="true" size={19} />
-                List products for sale
-              </li>
-              <li>
-                <Handshake aria-hidden="true" size={19} />
-                Bring buyers and sellers together
-              </li>
-            </ul>
-            <Link
-              className={buttonClassName({ size: "large" })}
-              to="/features/"
-            >
-              Explore marketplace features{" "}
-              <ArrowRight aria-hidden="true" size={18} />
-            </Link>
-          </div>
-          <div className="home-promotion__visual">
-            <ImageWithFallback
-              alt="Fresh produce displayed at a street market in Delhi"
-              className="home-promotion__image"
-              height={1000}
-              src="/assets/images/produce-market.webp"
-              width={1320}
-            />
-            <div className="home-image-caption">
-              <span aria-hidden="true" className="home-image-caption__icon">
-                <Store size={18} />
-              </span>
-              Agricultural products and people, in one connected space
-            </div>
-          </div>
-        </Container>
-      </section>
-
-      <section
-        aria-labelledby="home-crop-title"
-        className="home-section home-promotion home-crop"
-      >
-        <Container className="home-promotion__grid home-promotion__grid--reverse">
-          <div className="home-promotion__copy">
-            <SectionHeading
-              description="Crop Doctor introduces a way to explore crop problem identification and agricultural guidance, helping farmers better understand what they may be seeing in the field."
-              eyebrow="Crop Doctor"
-              id="home-crop-title"
-              title="Understand Your Crop Better"
-            />
-            <p className="home-body-copy">
-              It is a starting point for learning about crop concerns and
-              finding relevant guidance—not a substitute for expert assessment
-              or a promise of an online diagnosis.
-            </p>
-            <Link
-              className={buttonClassName({ variant: "outline", size: "large" })}
-              to="/features/"
-            >
-              Explore Crop Doctor{" "}
-              <ArrowRight aria-hidden="true" size={18} />
-            </Link>
-          </div>
-          <div className="home-promotion__visual home-crop__visual">
-            <ImageWithFallback
-              alt="A farmer inspecting coffee plants in a lush green plantation"
-              className="home-promotion__image"
-              height={900}
-              src="/assets/images/crop-inspection.webp"
-              width={1100}
-            />
-            <div className="home-image-caption">
-              <span aria-hidden="true" className="home-image-caption__icon">
-                <Sprout size={18} />
-              </span>
-              Attentive observation is part of understanding crop health
-            </div>
-          </div>
-        </Container>
-      </section>
-
-      <section
-        aria-labelledby="home-weather-title"
-        className="home-section home-promotion home-weather"
-      >
-        <Container className="home-promotion__grid">
-          <div className="home-promotion__copy">
-            <SectionHeading
-              description="Weather awareness can help farmers think ahead about field work, irrigation and other day-to-day activities."
-              eyebrow="Weather information"
-              id="home-weather-title"
-              title="Plan Your Farming with Weather Information"
-            />
-            <p className="home-body-copy">
-              FarmEZE brings weather information into the wider picture of
-              farming resources. This page does not display live forecasts.
-            </p>
-            <Link
-              className={buttonClassName({ variant: "outline", size: "large" })}
-              to="/features/"
-            >
-              Explore Weather Features{" "}
-              <ArrowRight aria-hidden="true" size={18} />
-            </Link>
-          </div>
-          <div className="home-promotion__visual home-weather__visual">
-            <ImageWithFallback
-              alt="Green fields beneath a cloudy sky"
-              className="home-promotion__image"
-              height={1000}
-              src="/assets/images/weather-fields.webp"
-              width={1200}
-            />
-            <div className="home-image-caption">
-              <span aria-hidden="true" className="home-image-caption__icon">
-                <CloudSun size={18} />
-              </span>
-              Weather awareness for everyday farm planning
-            </div>
-          </div>
-        </Container>
-      </section>
-
-      <section
-        aria-labelledby="home-benefits-title"
-        className="home-section home-benefits"
-      >
-        <Container>
-          <SectionHeading
-            align="center"
-            description="A thoughtful mix of connections, resources and digital assistance for the agricultural community."
-            eyebrow="Why FarmEZE"
-            id="home-benefits-title"
-            title="Built Around Agricultural Needs"
-          />
-          <div className="home-benefit-grid">
-            {benefits.map(({ description: benefitDescription, icon: Icon, title }) => (
-              <article className="home-benefit" key={title}>
-                <span aria-hidden="true" className="home-benefit__icon">
-                  <Icon size={23} strokeWidth={1.8} />
+          <div className="home-feature-grid home-feature-grid--six">
+            {features.map(({ availability, description: featureDescription, icon: Icon, title }) => (
+              <article className="home-feature-card" key={title}>
+                <span aria-hidden="true" className="feature-card__icon">
+                  <Icon size={24} strokeWidth={1.8} />
                 </span>
                 <h3>{title}</h3>
-                <p>{benefitDescription}</p>
+                <p>{featureDescription}</p>
+                <span className="home-feature-card__status">{availability}</span>
               </article>
             ))}
           </div>
@@ -401,30 +170,36 @@ export default function Home() {
       </section>
 
       <section
-        aria-labelledby="home-app-title"
+        aria-labelledby="home-experience-title"
         className="home-section home-app"
+        id="experience-farmeze"
       >
         <Container className="home-app__grid">
           <div className="home-app__copy">
             <p className="home-eyebrow">
               <Smartphone aria-hidden="true" size={17} />
-              FarmEZE for Android
+              Accessible wherever you work
             </p>
-            <h2 id="home-app-title">Take FarmEZE with You</h2>
+            <h2 id="home-experience-title">FarmEZE, wherever you farm.</h2>
             <p>
-              The FarmEZE Android application brings the platform’s
-              agriculture-focused experience to mobile. Its official Google
-              Play listing is not available yet.
+              Access FarmEZE through the web and stay connected with your
+              farming resources.
             </p>
-            <span className="home-app__availability">
-              Coming Soon on Google Play
-            </span>
+            <div className="home-app__actions">
+              <Link
+                className={buttonClassName({ size: "large" })}
+                to="/login/"
+              >
+                Web Login <ArrowRight aria-hidden="true" size={18} />
+              </Link>
+            </div>
           </div>
           <div className="home-app__visual">
-            <ImageWithFallback
-              alt="A person holding a smartphone while standing in a green wheat field"
+            <img
+              alt="A person holding a mobile phone while standing in a green wheat field"
               className="home-app__image"
               height={1300}
+              loading="lazy"
               src="/assets/images/farmer-mobile.webp"
               width={1000}
             />
@@ -436,25 +211,27 @@ export default function Home() {
         </Container>
       </section>
 
-      <section aria-labelledby="home-cta-title" className="home-final-cta">
-        <Container className="home-final-cta__inner">
+      <section
+        aria-labelledby="about-farmeze-title"
+        className="home-section home-about"
+        id="about-farmeze"
+      >
+        <Container className="home-about__inner">
           <div>
-            <p className="home-final-cta__eyebrow">Explore FarmEZE</p>
-            <h2 id="home-cta-title">Let&apos;s Make Farming More Connected</h2>
+            <SectionHeading
+              eyebrow="About FarmEZE"
+              id="about-farmeze-title"
+              title="Supporting a more connected farming community"
+            />
+          </div>
+          <div className="home-about__copy">
             <p>
-              Discover how FarmEZE brings agricultural tools, information and
-              opportunities together.
+              FarmEZE aims to make useful agricultural resources easier to
+              discover and access. Our vision is to bring farmers, agricultural
+              products, knowledge and services closer together through digital
+              technology.
             </p>
           </div>
-          <Link
-            className={buttonClassName({
-              variant: "secondary",
-              size: "large",
-            })}
-            to="/features/"
-          >
-            Explore Features <ArrowRight aria-hidden="true" size={18} />
-          </Link>
         </Container>
       </section>
     </div>

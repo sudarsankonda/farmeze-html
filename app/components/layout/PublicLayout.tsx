@@ -1,12 +1,8 @@
-import type { ReactNode } from "react";
+import { Outlet } from "react-router";
 import { Footer } from "./Footer";
 import { Header } from "./Header";
 
-interface MainLayoutProps {
-  children: ReactNode;
-}
-
-export function MainLayout({ children }: MainLayoutProps) {
+export function PublicLayout() {
   return (
     <>
       <a className="skip-link" href="#main-content">
@@ -14,9 +10,11 @@ export function MainLayout({ children }: MainLayoutProps) {
       </a>
       <Header />
       <main className="site-main" id="main-content" tabIndex={-1}>
-        {children}
+        <Outlet />
       </main>
       <Footer />
     </>
   );
 }
+
+export default PublicLayout;

@@ -42,21 +42,21 @@ export const links: LinksFunction = () => [
 
 const contactChannels = [
   {
-    title: "General enquiries",
+    title: "General Enquiries",
     description:
-      "For questions about FarmEZE, feedback, suggestions or technical support.",
+      "Questions about FarmEZE, feedback, suggestions or technical support.",
     icon: CircleHelp,
   },
   {
-    title: "Business enquiries",
+    title: "Business Enquiries",
     description:
-      "For agricultural business, partnership and collaboration enquiries.",
+      "Agricultural business, partnerships and collaboration enquiries.",
     icon: BriefcaseBusiness,
   },
   {
-    title: "Privacy and account requests",
+    title: "Privacy & Account Requests",
     description:
-      "For privacy questions or account-related requests, including account deletion requests.",
+      "Privacy questions and account-related requests, including account deletion.",
     icon: MessageSquareText,
   },
 ] as const;
@@ -205,8 +205,7 @@ export default function Contact() {
               Let&apos;s Connect
             </h1>
             <p className="content-hero__description">
-              Have a question, suggestion or business enquiry? We would like to
-              hear from you.
+              Our team is here to help you make the most of FarmEZE.
             </p>
           </div>
           <div aria-hidden="true" className="contact-hero__art">
@@ -225,7 +224,7 @@ export default function Contact() {
         <Container className="contact-content__grid">
           <div className="contact-channels">
             <SectionHeading
-              description="Email us directly for general or business enquiries, privacy questions, and account-related requests."
+              description="Choose the type of enquiry below or send us a message using the contact form."
               eyebrow="How can we help?"
               title="Get in Touch"
             />
@@ -237,11 +236,14 @@ export default function Contact() {
                   </span>
                   <h3>{title}</h3>
                   <p>{channelDescription}</p>
-                  <a href="mailto:admin.farmeze@gmail.com">
-                    admin.farmeze@gmail.com
-                  </a>
                 </article>
               ))}
+            </div>
+            <div className="contact-email">
+              <span className="contact-email__label">Contact email</span>
+              <a href="mailto:admin.farmeze@gmail.com">
+                admin.farmeze@gmail.com
+              </a>
             </div>
           </div>
 
